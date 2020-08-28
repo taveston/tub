@@ -6,6 +6,7 @@
 #include <pigpio.h>
 
 #include "mcp3422.h"
+#include "gpio_scope.h"
 
 namespace tub
 {
@@ -149,6 +150,7 @@ namespace tub
 			}
 		}
 
+		gpio_scope scope;
 		std::array<unipi_analog_input, 2> analog_inputs {{
 			{
 				0.0f,
