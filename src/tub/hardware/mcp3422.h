@@ -1,37 +1,38 @@
 #pragma once
+#include <cstdint>
 
 namespace tub {
-	constexpr std::uint_fast_8_t mcp3422_ready_mask = 0x80;
-	constexpr std::uint_fast_8_t mcp3422_channel_mask = 0x60;
-	constexpr std::uint_fast_8_t mcp3422_conversion_mode_mask = 0x10;
-	constexpr std::uint_fast_8_t mcp3422_precision_mask = 0x0c;
-	constexpr std::uint_fast_8_t mcp3422_gain_mask = 0x03;
+	constexpr std::uint_fast8_t mcp3422_ready_mask = 0x80;
+	constexpr std::uint_fast8_t mcp3422_channel_mask = 0x60;
+	constexpr std::uint_fast8_t mcp3422_conversion_mode_mask = 0x10;
+	constexpr std::uint_fast8_t mcp3422_precision_mask = 0x0c;
+	constexpr std::uint_fast8_t mcp3422_gain_mask = 0x03;
 
-	enum class mcp3422_ready_state : std::uint_fast_8_t {
+	enum class mcp3422_ready_state : std::uint_fast8_t {
 		result_ready = 0x00,
 		no_update = 0x80,
 		initiate_conversion = 0x80,
 		none = 0x00
 	};
 
-	enum class mcp3422_conversion_mode : std::uint_fast_8_t {
+	enum class mcp3422_conversion_mode : std::uint_fast8_t {
 		continuous = 0x10,
 		one_shot = 0x00
 	};
 
-	enum class mcp3422_channel : std::uint_fast_8_t {
+	enum class mcp3422_channel : std::uint_fast8_t {
 		channel_1 = 0x00,
 		channel_2 = 0x20,
 	};
 
-	enum class mcp3422_precision : std::uint_fast_8_t  {
+	enum class mcp3422_precision : std::uint_fast8_t  {
 		precision_12bit = 0x00,
 		precision_14bit = 0x04,
 		precision_16bit = 0x08,
 		precision_18bit = 0x0c
 	};
 
-	enum class mcp3422_gain : std::uint_fast_8_t {
+	enum class mcp3422_gain : std::uint_fast8_t {
 		x1 = 0x00,
 		x2 = 0x01,
 		x4 = 0x02,
@@ -57,11 +58,11 @@ namespace tub {
 		std::uint_fast8_t pack() const
 		{
 			return (
-				(static_cast<std::uint_fast_8_t>(ready) & mcp3422_ready_mask) |
-				(static_cast<std::uint_fast_8_t>(ready) & mcp3422_conversion_mode_mask) |
-				(static_cast<std::uint_fast_8_t>(ready) & mcp3422_channel_mask) |
-				(static_cast<std::uint_fast_8_t>(ready) & mcp3422_precision_mask) |
-				(static_cast<std::uint_fast_8_t>(ready) & mcp3422_gain_mask)
+				(static_cast<std::uint_fast8_t>(ready) & mcp3422_ready_mask) |
+				(static_cast<std::uint_fast8_t>(ready) & mcp3422_conversion_mode_mask) |
+				(static_cast<std::uint_fast8_t>(ready) & mcp3422_channel_mask) |
+				(static_cast<std::uint_fast8_t>(ready) & mcp3422_precision_mask) |
+				(static_cast<std::uint_fast8_t>(ready) & mcp3422_gain_mask)
 			);
 		}
 	};
@@ -96,7 +97,7 @@ namespace tub {
 					break;
 			}
 
-			code *= -((data[0] & 0x80) >> 7);
+			code *= -((bytes[0] & 0x80) >> 7);
 		}
 
 		mcp3422_config config() const
@@ -139,15 +140,15 @@ namespace tub {
 
 		static constexpr float gain_factor(mcp3422_gain gain) {
 			switch (gain) {
-				case x8:
+				case mcp3422_gain::x8:
 					return 8;
 
-				case x4:
+				case mcp3422_gain::x4:
 					return 4;
-				case x2:
+				case mcp3422_gain::x2:
 					return 2;
 
-				case x1:
+				case mcp3422_gain::x1:
 				default:
 					return 1;
 			}
@@ -179,11 +180,10 @@ namespace tub {
 			// the chip will output either 2 or 3 data bytes, depending on the last precision
 			// written, followed by the config byte, which is repeated to fill out the buffer.
 			std::uint8_t bytes[4] = { 0, 0, 0, 0 };
-			int bytes_expected = output_length();
-			int bytes_recieved = i2cReadDevice(adc, bytes, 4);
+			int bytes_recieved = i2cReadDevice(device, reinterpret_cast<char*>(bytes), 4);
 
-			if (bytes_recieved == sizeof(bytes)) {
-				return mcp3422_output(bytes, bytes_expected);
+			if (bytes_recieved > 0) {
+				return mcp3422_output(bytes);
 			} else {
 				return mcp3422_output();
 			}

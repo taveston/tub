@@ -2,13 +2,14 @@
 #include <iostream>
 #include <thread>
 #include <chrono>
+#include <iomanip>
 
 using namespace tub;
 using namespace std;
 
-void main()
+int main()
 {
-	auto unipi = unipi();
+	auto unipi = tub::unipi();
 	unipi.configure_digital_input(unipi_all_inputs, true);
 	unipi.configure_analog_input(0, true);
 
@@ -35,9 +36,12 @@ void main()
 		bool i14 = unipi.digital_input(13);
 
 		cout << '\r';
-		cout << fixed << setw(8) << setprecision(7) << ai0 << ai1 << setw(4) << i01 << i02
-			 << i03 << i04 << i05 << i06 << i07 << i08 << i09 << i10 << i11 << i12 << i13;
+		cout << fixed << setw(8) << setprecision(7) << ai1 << ai2 << setw(4)
+			<< i01 << i02 << i03 << i04 << i05 << i06 << i07
+			<< i08 << i09 << i10 << i11 << i12 << i13 << i14;
 
 		this_thread::sleep_for(100ms);
 	}
+
+	return 0;
 }
