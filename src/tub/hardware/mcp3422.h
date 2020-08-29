@@ -1,8 +1,10 @@
 #pragma once
 #include <cstdint>
 
-namespace tub {
-	constexpr std::uint_fast8_t mcp3422_ready_mask = 0x80;
+//#include <iostream>
+//#include <iomanip>
+
+namespace tub { constexpr std::uint_fast8_t mcp3422_ready_mask = 0x80;
 	constexpr std::uint_fast8_t mcp3422_channel_mask = 0x60;
 	constexpr std::uint_fast8_t mcp3422_conversion_mode_mask = 0x10;
 	constexpr std::uint_fast8_t mcp3422_precision_mask = 0x0c;
@@ -59,10 +61,10 @@ namespace tub {
 		{
 			return (
 				(static_cast<std::uint_fast8_t>(ready) & mcp3422_ready_mask) |
-				(static_cast<std::uint_fast8_t>(ready) & mcp3422_conversion_mode_mask) |
-				(static_cast<std::uint_fast8_t>(ready) & mcp3422_channel_mask) |
-				(static_cast<std::uint_fast8_t>(ready) & mcp3422_precision_mask) |
-				(static_cast<std::uint_fast8_t>(ready) & mcp3422_gain_mask)
+				(static_cast<std::uint_fast8_t>(conversion_mode) & mcp3422_conversion_mode_mask) |
+				(static_cast<std::uint_fast8_t>(channel) & mcp3422_channel_mask) |
+				(static_cast<std::uint_fast8_t>(precision) & mcp3422_precision_mask) |
+				(static_cast<std::uint_fast8_t>(gain) & mcp3422_gain_mask)
 			);
 		}
 	};
@@ -79,25 +81,21 @@ namespace tub {
 
 			switch (config().precision) {
 				case mcp3422_precision::precision_18bit:
-					code = (bytes[0] << 16 & 0x010000) |
-						   (bytes[1] << 8  & 0x00ff00) |
-						   (bytes[2] << 0  & 0x0000ff);
+					code = decode(bytes, bytes + 3, 0x01ffff);
 					break;
 
 				case mcp3422_precision::precision_16bit:
-					code = (bytes[0] << 8 & 0xff00) | (bytes[1] & 0x00ff);
+					code = decode(bytes, bytes + 2, 0xffff);
 					break;
 
 				case mcp3422_precision::precision_14bit:
-					code = (bytes[0] << 8 & 0x3f00) | (bytes[1] & 0x00ff);
+					code = decode(bytes, bytes + 2, 0x3fff);
 					break;
 
 				case mcp3422_precision::precision_12bit:
-					code = (bytes[0] << 8 & 0x0f00) | (bytes[1] & 0x00ff);
+					code = decode(bytes, bytes + 2, 0x0fff);
 					break;
 			}
-
-			code *= -((bytes[0] & 0x80) >> 7);
 		}
 
 		mcp3422_config config() const
@@ -154,7 +152,21 @@ namespace tub {
 			}
 		}
 
-		std::int_fast16_t code;
+		static std::uint_fast32_t decode(const std::uint8_t* begin, const std::uint8_t* end, std::uint_fast32_t mask)
+		{
+			std::uint_fast32_t result = 0;
+			std::uint_fast32_t sign = 1;
+			
+			for (auto it = std::reverse_iterator(end); it != std::reverse_iterator(begin); ++it) {
+				std::uint_fast32_t byte = *it;
+				result = (result << 8) | (byte & 0xff);
+				sign = 0x80 & byte ? -1 : 1;
+			}
+
+			return (result & mask) * sign;
+		}
+
+		std::int_fast32_t code;
 		std::uint_fast8_t config_byte;
 	};
 
@@ -162,7 +174,12 @@ namespace tub {
 	public:
 		mcp3422(int address)
 		{
-			device = i2cOpen(1, 0x20, 0);
+			device = i2cOpen(1, address, 0);
+		}
+
+		~mcp3422()
+		{
+			i2cClose(device);
 		}
 
 		bool valid() const
@@ -173,6 +190,7 @@ namespace tub {
 		void configure(mcp3422_config config)
 		{
 			i2cWriteByte(device, config.pack());
+			// std::cout << "send: " << std::hex << (int)config.pack();
 		}
 
 		mcp3422_output read()
@@ -182,6 +200,9 @@ namespace tub {
 			std::uint8_t bytes[4] = { 0, 0, 0, 0 };
 			int bytes_recieved = i2cReadDevice(device, reinterpret_cast<char*>(bytes), 4);
 
+			// std::cout << " got " << std::setfill('0') << std::setw(2) << std::hex << (int)bytes[0] << std::setfill('0') << std::setw(2) << std::hex << (int)bytes[1] << std::setfill('0') << std::setw(2) << std::hex << (int)bytes[2] << std::setfill('0') << std::setw(2) << std::hex << (int)bytes[3];
+			// std::cout << '\n';
+				
 			if (bytes_recieved > 0) {
 				return mcp3422_output(bytes);
 			} else {

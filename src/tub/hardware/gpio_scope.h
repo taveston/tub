@@ -8,19 +8,22 @@ namespace tub
 	public:
 		gpio_scope()
 		{
-			if (++refs == 0) {
+			if (refs()++ == 0) {
 				gpioInitialise();
 			}
 		}
 
 		~gpio_scope()
 		{
-			if (--refs == 0) {
+			if (--refs() == 0) {
 				gpioTerminate();
 			}
 		}
 
 	private:
-		static std::atomic_int refs = 0;
+		static std::atomic_int& refs() {
+			static std::atomic_int count = 0;
+			return count;
+		}
 	};
 }

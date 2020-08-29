@@ -5,8 +5,9 @@
 
 #include <pigpio.h>
 
-#include "mcp3422.h"
 #include "gpio_scope.h"
+#include "mcp3422.h"
+#include "eeprom_24c02c.h"
 
 namespace tub
 {
@@ -24,17 +25,26 @@ namespace tub
 		bool active;
 	};
 
-	constexpr int unipi_all_inputs = -1;
+	constexpr int unipi_all = -1;
 
 	class unipi {
 	public:
+		unipi()
+		{
+			// read AI coefficents from ROM
+			analog_inputs[0].coefficient = rom.read_float(0xf0);
+			analog_inputs[1].coefficient = rom.read_float(0xf4);
+			std::cout << "AI1 k = " << analog_inputs[0].coefficient << std::endl;
+			std::cout << "AI2 k = " << analog_inputs[1].coefficient << std::endl;
+		}
+
 		void configure_digital_input(int index, bool active)
 		{
-			if (index == unipi_all_inputs) {
-				for (int i = 0; i < static_cast<int>(digital_inputs.size()); ++i) {
+			if (index == unipi_all) {
+				for (int i = 0; i < digital_input_count(); ++i) {
 					configure_digital_input(i, active);
 				}
-			} else {
+			} else if (index >= 0 && index < digital_input_count()) {
 				auto& input = digital_inputs[index];
 				input.active = active;
 				input.value = false;
@@ -52,6 +62,15 @@ namespace tub
 				mcp3422_precision precision = mcp3422_precision::precision_16bit,
 				mcp3422_gain gain = mcp3422_gain::x1)
 		{
+			if (index == unipi_all) {
+				for (int i = 0; i < analog_input_count(); ++i) {
+					configure_analog_input(i, enabled);
+				}
+				return;
+			} else if (index < 0 || index >= analog_input_count()) {
+				return;
+			}
+
 			auto config = mcp3422_config();
 			switch (index) {
 				case 1:
@@ -83,14 +102,24 @@ namespace tub
 			input.value = 0.0f;
 		}
 
-		bool digital_input(int index)
+		bool digital_input(int index) const
 		{
-			return digital_inputs[index].value;
+			return index > 0 && index <= digital_input_count() && digital_inputs[index].value;
 		}
 
-		float analog_input(int index)
+		float analog_input(int index) const
 		{
-			return analog_inputs[index].value;
+			return index > 0 && index <= analog_input_count() && analog_inputs[index].value;
+		}
+
+		int digital_input_count() const
+		{
+			return static_cast<int>(digital_inputs.size());
+		}
+
+		int analog_input_count() const
+		{
+			return static_cast<int>(analog_inputs.size());
 		}
 
 		void sync()
@@ -106,7 +135,7 @@ namespace tub
 
 			for (auto& input : digital_inputs) {
 				if (input.active) {
-					input.value = bits & (1 << input.gpio);
+					input.value = (bits & (1 << input.gpio)) == 0;
 				}
 			}
 		}
@@ -114,54 +143,56 @@ namespace tub
 		void sync_analog_inputs()
 		{
 			if (active_analog_inputs > 0) {
-				auto index = read_next_pending_input();
-				if (index) {
-					// advance to next active input (the same if only one is active)
-					auto next_index = (*index + 1) % analog_inputs.size();
-					while (!analog_inputs[next_index].active) {
-						next_index = (next_index + 1) % analog_inputs.size();
-					}
-
-					adc.configure(analog_inputs[next_index].config);
-					analog_inputs[next_index].pending = true;
+				auto next_index = read_pending_analog_input();
+				if (next_index) {
+					adc.configure(analog_inputs[*next_index].config);
+					analog_inputs[*next_index].pending = true;
 				}
 			}
 		}
 
-		/// Read the value of any pending inputs.
+		/// Read the value of the currently pending input.
 		/**
-		 *	Returns null if no inputs were ready, otherwise returns the index of the input that was
-		 *	read.
+		 *	Returns null the pending result was not ready, otherwise returns the index of next 
+		 *	input to read.
 		 */
-		std::optional<std::size_t> read_next_pending_input()
+		std::optional<int> read_pending_analog_input()
 		{
-			for (std::size_t i = 0; i < analog_inputs.size(); ++i) {
+			int i = 0;
+			while (i < analog_input_count()) {
 				auto& input = analog_inputs[i];
 				if (input.pending) {
 					auto result = adc.read();
 					if (result.config().ready == mcp3422_ready_state::result_ready) {
 						input.value = result.measured_voltage() * input.coefficient;
 						input.pending = false;
-						return i;
+						break;
 					} else {
 						return std::nullopt;
 					}
 				}
+
+				++i;
 			}
+
+			do {
+				i = (i + 1) % analog_input_count();
+			} while (!analog_inputs[i].active);
+			return i;
 		}
 
 		gpio_scope scope;
 		std::array<unipi_analog_input, 2> analog_inputs {{
 			{
 				0.0f,
-				5.516818f,
+				0,
 				false,
 				false,
 				mcp3422_config()
 			},
 			{
 				0.0f,
-				5.516818f,
+				0,
 				false,
 				false,
 				mcp3422_config()
@@ -182,6 +213,8 @@ namespace tub
 			{ 10, false, false }
 		}};
 		int active_analog_inputs = 0;
+
 		mcp3422 adc = mcp3422(0x68);
+		eeprom_24c02c rom = eeprom_24c02c(0x50);
 	};
 }
