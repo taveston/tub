@@ -1,9 +1,5 @@
 #include <pigpio.h>
-
 #include <chrono>
-
-namespace tub {
-}
 
 namespace tub {
 	struct gpio_scope

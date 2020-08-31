@@ -1,22 +1,36 @@
-src = src/unipiutil.cpp
-obj = obj/unipiutil.o
-targets = bin/unipiutil
+src := src/eeprom_24c02c.cpp src/mcp23008.cpp src/mcp3422.cpp src/unipi.cpp
+obj := $(src:src/%.cpp=obj/%.o)
 
-all: $(targets)
+compile_flags := -std=c++2a -O3 -Wall -I./include -MMD 
+link_flags = -L./lib -lpigpio -ltub 
 
-rebuild: clean all
+lib := lib/libtub.a
+exe := bin/unipiutil
+
+build: $(lib) $(exe)
 
 clean:
-	rm -f $(targets) $(obj)
+	rm -rf obj/ lib/ bin/
 
-$(targets): bin/ $(obj)
-	g++ $(obj) -o $(targets) -lpigpio -O3 -Wall
+rebuild: clean build
+	
+$(lib): $(obj) | lib/
+	ar crf $(lib) $(obj)
 
-$(obj): obj/ $(src)
-	g++ -c $(src) -o $(obj) -std=c++2a -O3 -Wall
+bin/%: obj/%.o $(lib) | bin/
+	g++ $(link_flags) -o $@ $< 
+
+obj/%.o: src/%.cpp | obj/
+	g++ $(compile_flags) -c $< -o $@ 
 
 obj/:
 	mkdir -p obj
 
 bin/:
 	mkdir -p bin
+
+lib/:
+	mkdir -p lib
+	
+.PRECIOUS: obj/%.o
+include $(wildcard obj/*.d)

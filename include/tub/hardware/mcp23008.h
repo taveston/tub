@@ -1,5 +1,5 @@
 #pragma once
-#include <pigpio.h>
+#include <cstdint>
 
 namespace tub
 {
@@ -55,36 +55,15 @@ namespace tub
 
 	class mcp23008 {
 	public:
-		mcp23008(int address)
-		{
-			device = i2cOpen(1, address, 0);
-		}
+		mcp23008(int address);
+		~mcp23008();
 
-		~mcp23008()
-		{
-			i2cClose(device);
-		}
+		mcp23008_pin get_gpio() const;
 
-		void set_inputs(mcp23008_pin pins)
-		{
-			i2cWriteByteData(device, mcp23008_register_iodir, static_cast<std::uint_fast8_t>(pins));
-		}
-
-		void set_outputs(mcp23008_pin pins)
-		{
-			i2cWriteByteData(device, mcp23008_register_iodir, static_cast<std::uint_fast8_t>(~pins));
-		}
-
-		mcp23008_pin get_gpio()
-		{
-			return static_cast<mcp23008_pin>(i2cReadByteData(device, mcp23008_register_gpio));
-		}
-
-		void set_gpio(mcp23008_pin high_pins)
-		{
-			i2cWriteByteData(device, mcp23008_register_gpio, static_cast<std::uint_fast8_t>(high_pins));
-		}
- 
+		void set_inputs(mcp23008_pin pins);
+		void set_outputs(mcp23008_pin pins);
+		void set_gpio(mcp23008_pin high_pins);
+		 
 	private:
 		unsigned int device;
 	};
