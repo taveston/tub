@@ -20,9 +20,9 @@ namespace tub
 	};
 
 	struct unipi_digital_input {
-		int gpio;
-		bool value;
-		bool active;
+		int gpio = -1;
+		bool value = false;
+		bool active = false;
 	};
 
 	constexpr int unipi_all = -1;
@@ -31,11 +31,24 @@ namespace tub
 	public:
 		unipi()
 		{
-			// read AI coefficents from ROM
 			analog_inputs[0].coefficient = rom.read_float(0xf0);
 			analog_inputs[1].coefficient = rom.read_float(0xf4);
-			std::cout << "AI1 k = " << analog_inputs[0].coefficient << std::endl;
-			std::cout << "AI2 k = " << analog_inputs[1].coefficient << std::endl;
+			digital_inputs[0].gpio = 4;
+			digital_inputs[1].gpio = 17;
+			digital_inputs[2].gpio = 27;
+			digital_inputs[3].gpio = 23;
+			digital_inputs[4].gpio = 22;
+			digital_inputs[5].gpio = 24;
+			digital_inputs[6].gpio = 11;
+			digital_inputs[7].gpio = 7;
+			digital_inputs[8].gpio = 8;
+			digital_inputs[9].gpio = 9;
+			digital_inputs[10].gpio = 25;
+			digital_inputs[11].gpio = 10;
+
+			// NOTE: these inputs are connected through the P5 header which is not available on rpi b+ onwards
+			digital_inputs[12].gpio = 31;
+			digital_inputs[13].gpio = 30;
 		}
 
 		void configure_digital_input(int index, bool active)
@@ -89,7 +102,6 @@ namespace tub
 			config.conversion_mode = mcp3422_conversion_mode::one_shot;
 
 			auto& input = analog_inputs[index];
-
 			if (!input.active && enabled) {
 				++active_analog_inputs;
 			} else if (input.active && !enabled) {
@@ -104,12 +116,16 @@ namespace tub
 
 		bool digital_input(int index) const
 		{
-			return index > 0 && index <= digital_input_count() && digital_inputs[index].value;
+			return index >= 0 && index < digital_input_count() && digital_inputs[index].value;
 		}
 
 		float analog_input(int index) const
 		{
-			return index > 0 && index <= analog_input_count() && analog_inputs[index].value;
+			if (index >= 0 && index < analog_input_count()) {
+			       	return analog_inputs[index].value;
+			} else {
+				return 0.0f;
+			}
 		}
 
 		int digital_input_count() const
@@ -145,8 +161,9 @@ namespace tub
 			if (active_analog_inputs > 0) {
 				auto next_index = read_pending_analog_input();
 				if (next_index) {
-					adc.configure(analog_inputs[*next_index].config);
-					analog_inputs[*next_index].pending = true;
+					auto& input = analog_inputs[*next_index];
+					adc.configure(input.config);
+					input.pending = true;
 				}
 			}
 		}
@@ -175,45 +192,16 @@ namespace tub
 				++i;
 			}
 
-			do {
-				i = (i + 1) % analog_input_count();
-			} while (!analog_inputs[i].active);
+			do i = (i + 1) % analog_input_count();
+			while (!analog_inputs[i].active);
+
 			return i;
 		}
 
-		gpio_scope scope;
-		std::array<unipi_analog_input, 2> analog_inputs {{
-			{
-				0.0f,
-				0,
-				false,
-				false,
-				mcp3422_config()
-			},
-			{
-				0.0f,
-				0,
-				false,
-				false,
-				mcp3422_config()
-			},
-		}};
-		std::array<unipi_digital_input, 14> digital_inputs {{
-			{ 4, false, false },
-			{ 17, false, false },
-			{ 27, false, false },
-			{ 23, false, false },
-			{ 22, false, false },
-			{ 24, false, false },
-			{ 11, false, false },
-			{ 7, false, false },
-			{ 8, false, false },
-			{ 9, false, false },
-			{ 25, false, false },
-			{ 10, false, false }
-		}};
 		int active_analog_inputs = 0;
-
+		std::array<unipi_analog_input, 2> analog_inputs;
+		std::array<unipi_digital_input, 14> digital_inputs;
+		gpio_scope scope;
 		mcp3422 adc = mcp3422(0x68);
 		eeprom_24c02c rom = eeprom_24c02c(0x50);
 	};

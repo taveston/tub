@@ -1,10 +1,9 @@
 #pragma once
+#include <algorithm>
 #include <cstdint>
 
-//#include <iostream>
-//#include <iomanip>
-
-namespace tub { constexpr std::uint_fast8_t mcp3422_ready_mask = 0x80;
+namespace tub {
+	constexpr std::uint_fast8_t mcp3422_ready_mask = 0x80;
 	constexpr std::uint_fast8_t mcp3422_channel_mask = 0x60;
 	constexpr std::uint_fast8_t mcp3422_conversion_mode_mask = 0x10;
 	constexpr std::uint_fast8_t mcp3422_precision_mask = 0x0c;
@@ -155,15 +154,12 @@ namespace tub { constexpr std::uint_fast8_t mcp3422_ready_mask = 0x80;
 		static std::uint_fast32_t decode(const std::uint8_t* begin, const std::uint8_t* end, std::uint_fast32_t mask)
 		{
 			std::uint_fast32_t result = 0;
-			std::uint_fast32_t sign = 1;
-			
-			for (auto it = std::reverse_iterator(end); it != std::reverse_iterator(begin); ++it) {
-				std::uint_fast32_t byte = *it;
-				result = (result << 8) | (byte & 0xff);
-				sign = 0x80 & byte ? -1 : 1;
-			}
+			std::for_each(begin, end, [&result](std::uint_fast32_t byte) {
+				result <<= 8;
+				result |= (byte & 0xff);
+			});
 
-			return (result & mask) * sign;
+			return (result & mask) * (begin[0] & 0x80 ? -1 : 1);
 		}
 
 		std::int_fast32_t code;
@@ -190,7 +186,6 @@ namespace tub { constexpr std::uint_fast8_t mcp3422_ready_mask = 0x80;
 		void configure(mcp3422_config config)
 		{
 			i2cWriteByte(device, config.pack());
-			// std::cout << "send: " << std::hex << (int)config.pack();
 		}
 
 		mcp3422_output read()
@@ -200,9 +195,6 @@ namespace tub { constexpr std::uint_fast8_t mcp3422_ready_mask = 0x80;
 			std::uint8_t bytes[4] = { 0, 0, 0, 0 };
 			int bytes_recieved = i2cReadDevice(device, reinterpret_cast<char*>(bytes), 4);
 
-			// std::cout << " got " << std::setfill('0') << std::setw(2) << std::hex << (int)bytes[0] << std::setfill('0') << std::setw(2) << std::hex << (int)bytes[1] << std::setfill('0') << std::setw(2) << std::hex << (int)bytes[2] << std::setfill('0') << std::setw(2) << std::hex << (int)bytes[3];
-			// std::cout << '\n';
-				
 			if (bytes_recieved > 0) {
 				return mcp3422_output(bytes);
 			} else {

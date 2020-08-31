@@ -12,7 +12,7 @@ int main()
 {
 	auto unipi = tub::unipi();
 	unipi.configure_digital_input(unipi_all, true);
-	unipi.configure_analog_input(unipi_all, true);
+	unipi.configure_analog_input(unipi_all, true, mcp3422_precision::precision_18bit, mcp3422_gain::x4);
 
 	while (true) {
 		unipi.sync();
@@ -24,7 +24,7 @@ int main()
 
 		for (int i = 0; i < unipi.digital_input_count(); ++i) {
 			if (unipi.digital_input(i)) {
-				cout << "I" << setw(2) << setfill('0') << (i  + 1) << ' ';
+				cout << "I" << setw(2) << setfill('0') << (i + 1) << ' ';
 			} else {
 				cout << "    ";
 			}
