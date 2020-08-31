@@ -7,6 +7,7 @@
 
 #include "gpio_scope.h"
 #include "mcp3422.h"
+#include "mcp23008.h"
 #include "eeprom_24c02c.h"
 
 namespace tub
@@ -49,6 +50,9 @@ namespace tub
 			// NOTE: these inputs are connected through the P5 header which is not available on rpi b+ onwards
 			digital_inputs[12].gpio = 31;
 			digital_inputs[13].gpio = 30;
+
+			relays.set_outputs(mcp23008_pin::all);
+			active_outputs = relays.get_gpio();
 		}
 
 		void configure_digital_input(int index, bool active)
@@ -138,13 +142,46 @@ namespace tub
 			return static_cast<int>(analog_inputs.size());
 		}
 
+		bool digital_output(int index)
+		{
+			return (active_outputs & select_output_pin(index)) != mcp23008_pin::none;
+		}
+
+		void set_digital_output(int index, bool value)
+		{
+			if (index == unipi_all) {
+				for (int i = 0; i < 8; ++i) {
+					set_digital_output(i, value);
+				}
+			} else if (value) {
+				active_outputs |= select_output_pin(index);
+			} else {
+				active_outputs &= ~select_output_pin(index);
+			}
+		}
+
 		void sync()
 		{
 			sync_digital_inputs();
 			sync_analog_inputs();
+			sync_digital_outputs();
 		}
 
 	private:
+		mcp23008_pin select_output_pin(int digital_output) {
+			switch(digital_output) {
+				case 0: return mcp23008_pin::pin7;
+				case 1: return mcp23008_pin::pin6;
+				case 2: return mcp23008_pin::pin5;
+				case 3: return mcp23008_pin::pin4;
+				case 4: return mcp23008_pin::pin3;
+				case 5: return mcp23008_pin::pin2;
+				case 6: return mcp23008_pin::pin1;
+				case 7: return mcp23008_pin::pin0;
+				default: return mcp23008_pin::none;
+			}
+		}
+
 		void sync_digital_inputs()
 		{
 			std::uint32_t bits = gpioRead_Bits_0_31();
@@ -166,6 +203,11 @@ namespace tub
 					input.pending = true;
 				}
 			}
+		}
+
+		void sync_digital_outputs()
+		{
+			relays.set_gpio(active_outputs);
 		}
 
 		/// Read the value of the currently pending input.
@@ -204,5 +246,7 @@ namespace tub
 		gpio_scope scope;
 		mcp3422 adc = mcp3422(0x68);
 		eeprom_24c02c rom = eeprom_24c02c(0x50);
+		mcp23008 relays = mcp23008(0x20); 
+		mcp23008_pin active_outputs = mcp23008_pin::none;
 	};
 }
