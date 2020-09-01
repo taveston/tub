@@ -70,6 +70,6 @@ namespace tub
 
 		void gpio_set_pull_up_down(unsigned int pgio, unsigned int mode);
 
-		std::uint_fast32_t read_bits_0_31();
+		std::uint_fast32_t gpio_read_bits_0_31();
 	};
 }
