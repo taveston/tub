@@ -4,7 +4,7 @@ obj := $(src:src/%.cpp=obj/%.o)
 compile_flags := -std=c++2a -O3 -Wall -Wno-attributes -I./include -MMD 
 link_flags := -lpigpio
 
-target := bin/unipiutil
+target := bin/unipiutil bin/tubctl
 
 obj_except_target := $(filter-out $(target:bin/%=obj/%.o), $(obj))
 
@@ -27,4 +27,4 @@ obj/:
 bin/:
 	mkdir -p bin
 	
-include $(wildcard obj/*.d)
+include $(wildcard $(obj:%.o=%.d))

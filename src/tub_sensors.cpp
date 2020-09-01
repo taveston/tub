@@ -2,18 +2,17 @@
 
 using namespace tub;
 
-tub_sensors::tub_sensors(unipi& unipi)
+tub_sensors::tub_sensors(unipi_device& unipi)
 	: unipi(&unipi)
 {
 }
 
-bool flow_detected() const
+bool tub_sensors::flow_detected() const
 {
 	return unipi->digital_input(0);
 }
 
-float temperature() const
+float tub_sensors::temperature() const
 {
-	float voltage = unipi->digital_input(0);
-	return 0;
+	return unipi->digital_input(0);
 }

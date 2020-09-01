@@ -1,16 +1,16 @@
 #pragma once
-#include "hardware/unipi.h"
+#include "hardware/unipi_device.h"
 
 namespace tub
 {
 	class tub_sensors {
 	public:
-		tub_sensors(unipi& unipi);
+		tub_sensors(unipi_device& unipi);
 
 		bool flow_detected() const;
 		float temperature() const;
 
 	private:
-		unipi* upi;
+		unipi_device* unipi;
 	};
 }

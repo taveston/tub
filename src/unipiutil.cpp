@@ -6,7 +6,7 @@
 #include <string_view>
 #include <charconv>
 
-#include "tub/hardware/unipi.h"
+#include "tub/hardware/unipi_device.h"
 
 using namespace tub;
 using namespace std;
@@ -55,7 +55,7 @@ bool parse_bool(string_view state)
 int set_output(int index, bool state)
 {
 
-	auto unipi = tub::unipi();
+	auto unipi = tub::unipi_device();
 	unipi.activate_relay(index, state);
 	unipi.sync();
 	return 0;
@@ -64,7 +64,7 @@ int set_output(int index, bool state)
 int watch_inputs()
 {
 
-	auto unipi = tub::unipi();
+	auto unipi = tub::unipi_device();
 	unipi.configure_digital_input(unipi_all, true);
 	unipi.configure_analogue_input(unipi_all, true, mcp3422_precision::precision_18bit, mcp3422_gain::x4);
 

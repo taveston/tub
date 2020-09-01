@@ -1,5 +1,5 @@
 #pragma once
-#include "hardware/unipi.h"
+#include "hardware/unipi_device.h"
 
 namespace tub
 {
@@ -9,7 +9,7 @@ namespace tub
 	 */
 	class relay_controller {
 	public:
-		relay_controller(unipi& upi);
+		relay_controller(unipi_device& unipi);
 
 		void activate_heater(bool value);
 		void activate_circulation_pump(bool value);
@@ -18,6 +18,6 @@ namespace tub
 		void activate_lights(bool value);
 
 	private:
-		unipi* unipi;
+		unipi_device* unipi;
 	};
 }
