@@ -1,5 +1,8 @@
 #include "tub/hardware/mcp3422.h"
+#include "tub/hardware/gpio.h"
+
 #include <algorithm>
+#include <format>
 #include <pigpio.h>
 
 using namespace tub;
@@ -12,7 +15,7 @@ namespace {
 	 *	These constants come straight from the datasheet. The value is equal to `2 × Vᵣ ÷ 2ⁿ`
 	 *	where Vᵣ = 2.048 V and N = precision in bits.
 	 */
-	constexpr float lsb_size(mcp3422_precision precision) {
+	constexpr float lsb_size(mcp3422_precision precision) noexcept {
 		switch (precision) {
 			case mcp3422_precision::precision_18bit:
 				return 15.625e-6; // 15.625 μV
@@ -29,7 +32,7 @@ namespace {
 		}
 	}
 
-	constexpr float gain_factor(mcp3422_gain gain) {
+	constexpr float gain_factor(mcp3422_gain gain) noexcept {
 		switch (gain) {
 			case mcp3422_gain::x8:
 				return 8;
@@ -45,7 +48,7 @@ namespace {
 		}
 	}
 
-	uint_fast32_t decode(const uint8_t* begin, const uint8_t* end, uint_fast32_t mask)
+	constexpr uint_fast32_t decode(const uint8_t* begin, const uint8_t* end, uint_fast32_t mask) noexcept
 	{
 		uint_fast32_t result = 0;
 		for_each(begin, end, [&result](uint_fast32_t byte) {
@@ -57,7 +60,7 @@ namespace {
 	}
 }
 
-mcp3422_config::mcp3422_config(uint_fast8_t byte)
+mcp3422_config::mcp3422_config(uint_fast8_t byte) noexcept
 {
 	ready = static_cast<mcp3422_ready_state>(byte & mcp3422_ready_mask);
 	conversion_mode = static_cast<mcp3422_conversion_mode>(byte & mcp3422_conversion_mode_mask);
@@ -66,7 +69,7 @@ mcp3422_config::mcp3422_config(uint_fast8_t byte)
 	gain = static_cast<mcp3422_gain>(byte & mcp3422_gain_mask);
 }
 
-uint_fast8_t mcp3422_config::pack() const
+uint_fast8_t mcp3422_config::pack() const noexcept
 {
 	return (
 		(static_cast<uint_fast8_t>(ready) & mcp3422_ready_mask) |
@@ -77,11 +80,11 @@ uint_fast8_t mcp3422_config::pack() const
 	);
 }
 
-mcp3422_output::mcp3422_output() : code(0), config_byte(0)
+mcp3422_output::mcp3422_output() noexcept : code(0), config_byte(0)
 {
 }
 
-mcp3422_output::mcp3422_output(uint8_t bytes[4])
+mcp3422_output::mcp3422_output(uint8_t bytes[4]) noexcept
 {
 	config_byte = bytes[3];
 
@@ -104,51 +107,38 @@ mcp3422_output::mcp3422_output(uint8_t bytes[4])
 	}
 }
 
-mcp3422_config mcp3422_output::config() const
+mcp3422_config mcp3422_output::config() const noexcept
 {
 	return mcp3422_config(config_byte);
 }
 
-int_fast16_t mcp3422_output::raw_value() const
+int_fast16_t mcp3422_output::raw_value() const noexcept
 {
 	return code;
 }
 
-float mcp3422_output::measured_voltage()
+float mcp3422_output::measured_voltage() const noexcept
 {
 	return raw_value() * lsb_size(config().precision) / gain_factor(config().gain);
 }
 
-mcp3422::mcp3422(int address)
-{
-	device = i2cOpen(1, address, 0);
-}
 
-mcp3422::~mcp3422()
+mcp3422::mcp3422(unsigned int bus, std::uint_fast8_t address)
+	: device(pigpio().i2c_open(bus, address))
 {
-	i2cClose(device);
-}
-
-bool mcp3422::valid() const
-{
-	return device >= 0;
 }
 
 void mcp3422::configure(mcp3422_config config)
 {
-	i2cWriteByte(device, config.pack());
+	device.write_byte(device, config.pack());
 }
 
 mcp3422_output mcp3422::read()
 {
-	// the chip will output either 2 or 3 data bytes, depending on the last precision
-	// written, followed by the config byte, which is repeated to fill out the buffer.
+	// the chip will output either 2 or 3 data bytes, depending on the last precision written,
+	// followed by the config byte, which is repeated to fill out the buffer. Keep it simple by
+	// always reading 4 bytes.
 	uint8_t bytes[4] = { 0, 0, 0, 0 };
-	int bytes_recieved = i2cReadDevice(device, reinterpret_cast<char*>(bytes), 4);
-
-	if (bytes_recieved > 0) {
-		return mcp3422_output(bytes);
-	} else {
-		return mcp3422_output();
-	}
+	device.read_device(bytes);
+	return mcp3422_output(bytes);
 }

@@ -5,8 +5,9 @@ using namespace tub;
 using namespace std;
 
 namespace {
-	constexpr mcp23008_pin select_output_pin(int digital_output) {
-		switch(digital_output) {
+	// Map a relay index to the correct pin on the IO expander chip.
+	constexpr mcp23008_pin select_relay_pin(int relay) {
+		switch(relay) {
 			case 0: return mcp23008_pin::pin7;
 			case 1: return mcp23008_pin::pin6;
 			case 2: return mcp23008_pin::pin5;
@@ -22,8 +23,8 @@ namespace {
 
 unipi::unipi()
 {
-	analog_inputs[0].coefficient = rom.read_float(0xf0);
-	analog_inputs[1].coefficient = rom.read_float(0xf4);
+	analogue_inputs[0].coefficient = rom.read_float(0xf0);
+	analogue_inputs[1].coefficient = rom.read_float(0xf4);
 	digital_inputs[0].gpio = 4;
 	digital_inputs[1].gpio = 17;
 	digital_inputs[2].gpio = 27;
@@ -38,14 +39,62 @@ unipi::unipi()
 	digital_inputs[11].gpio = 10;
 
 	// NOTE: these inputs are connected through the P5 header which is not available on rpi b+ onwards
-	digital_inputs[12].gpio = 31;
-	digital_inputs[13].gpio = 30;
+	// digital_inputs[12].gpio = 31;
+	// digital_inputs[13].gpio = 30;
 
+	// configure all relay pins as outputs and fetch initial state
 	relays.set_outputs(mcp23008_pin::all);
 	active_outputs = relays.get_gpio();
 }
 
-void unipi::configure_digital_input(int index, bool active)
+int unipi::digital_input_count() const noexcept
+{
+	return static_cast<int>(digital_inputs.size());
+}
+
+int unipi::analogue_input_count() const noexcept
+{
+	return static_cast<int>(analogue_inputs.size());
+}
+
+int unipi::relay_count() const noexcept
+{
+	return 8;
+}
+
+bool unipi::digital_input(int index) const noexcept
+{
+	return index >= 0 && index < digital_input_count() && digital_inputs[index].value;
+}
+
+float unipi::analogue_input(int index) const noexcept
+{
+	if (index >= 0 && index < analogue_input_count()) {
+		return analogue_inputs[index].value;
+	} else {
+		return 0.0f;
+	}
+}
+
+bool unipi::relay_state(int index) const noexcept
+{
+	return (active_outputs & select_output_pin(index)) != mcp23008_pin::none;
+}
+
+void unipi::activate_relay(int index, bool value) noexcept
+{
+	if (index == unipi_all) {
+		for (int i = 0; i < 8; ++i) {
+			digital_output(i, value);
+		}
+	} else if (value) {
+		active_outputs |= select_relay_pin(index);
+	} else {
+		active_outputs &= ~select_relay_pin(index);
+	}
+}
+
+void unipi::configure_digital_input(int index, bool enabled) noexcept
 {
 	if (index == unipi_all) {
 		for (int i = 0; i < digital_input_count(); ++i) {
@@ -53,114 +102,62 @@ void unipi::configure_digital_input(int index, bool active)
 		}
 	} else if (index >= 0 && index < digital_input_count()) {
 		auto& input = digital_inputs[index];
-		input.active = active;
+		input.active = enabled;
 		input.value = false;
-
-		if (input.active) {
-			gpioSetMode(input.gpio, PI_INPUT);
-			gpioSetPullUpDown(input.gpio, PI_PUD_UP);
-		}
+		input.configured = false;
 	}
 }
 
-void unipi::configure_analog_input(
+void unipi::configure_analogue_input(
 		int index,
 		bool enabled,
 		mcp3422_precision precision,
 		mcp3422_gain gain)
 {
 	if (index == unipi_all) {
-		for (int i = 0; i < analog_input_count(); ++i) {
-			configure_analog_input(i, enabled);
+		for (int i = 0; i < analogue_input_count(); ++i) {
+			configure_analogue_input(i, enabled);
 		}
-		return;
-	} else if (index < 0 || index >= analog_input_count()) {
-		return;
-	}
+	} else if (index >= 0 && index < analogue_ipnut_count()) {
+		auto config = mcp3422_config();
 
-	auto config = mcp3422_config();
-	switch (index) {
-		case 1:
-			config.channel = mcp3422_channel::channel_2;
-			break;
+		config.chanel = index == 1 ? mcp3422_channel::channel_2 : mcp3422_channel::channel_1;
+		config.precision = precision;
+		config.gain = gain;
+		config.ready = mcp3422_ready_state::initiate_conversion;
+		config.conversion_mode = mcp3422_conversion_mode::one_shot;
 
-		case 0:
-		default:
-			config.channel = mcp3422_channel::channel_1;
-			break;
-	}
-
-	config.precision = precision;
-	config.gain = gain;
-	config.ready = mcp3422_ready_state::initiate_conversion;
-	config.conversion_mode = mcp3422_conversion_mode::one_shot;
-
-	auto& input = analog_inputs[index];
-	if (!input.active && enabled) {
-		++active_analog_inputs;
-	} else if (input.active && !enabled) {
-		--active_analog_inputs;
-	}
-
-	input.active = enabled;
-	input.pending = false;
-	input.config = config;
-	input.value = 0.0f;
-}
-
-bool unipi::digital_input(int index) const
-{
-	return index >= 0 && index < digital_input_count() && digital_inputs[index].value;
-}
-
-float unipi::analog_input(int index) const
-{
-	if (index >= 0 && index < analog_input_count()) {
-		return analog_inputs[index].value;
-	} else {
-		return 0.0f;
-	}
-}
-
-int unipi::digital_input_count() const
-{
-	return static_cast<int>(digital_inputs.size());
-}
-
-int unipi::analog_input_count() const
-{
-	return static_cast<int>(analog_inputs.size());
-}
-
-bool unipi::digital_output(int index)
-{
-	return (active_outputs & select_output_pin(index)) != mcp23008_pin::none;
-}
-
-void unipi::set_digital_output(int index, bool value)
-{
-	if (index == unipi_all) {
-		for (int i = 0; i < 8; ++i) {
-			set_digital_output(i, value);
+		auto& input = analogue_inputs[index];
+		if (!input.active && enabled) {
+			++active_analogue_inputs;
+		} else if (input.active && !enabled) {
+			--active_analogue_inputs;
 		}
-	} else if (value) {
-		active_outputs |= select_output_pin(index);
-	} else {
-		active_outputs &= ~select_output_pin(index);
+
+		input.active = enabled;
+		input.pending = false;
+		input.config = config;
+		input.value = 0.0f;
 	}
 }
 
 void unipi::sync()
 {
 	sync_digital_inputs();
-	sync_analog_inputs();
-	sync_digital_outputs();
+	sync_analogue_inputs();
+	sync_relays();
 }
 
 void unipi::sync_digital_inputs()
 {
-	uint32_t bits = gpioRead_Bits_0_31();
+	for (auto& input : digital_inputs) {
+		if (input.active && !input.configured) {
+			gpio.gpio_set_mode(input.gpio, PI_INPUT);
+			gpio.gpio_set_pull_up_down(input.gpio, PI_PUD_UP);
+		}
+	}
 
+	uint32_t bits = gpio.gpio_read_bits_0_31();
 	for (auto& input : digital_inputs) {
 		if (input.active) {
 			input.value = (bits & (1 << input.gpio)) == 0;
@@ -168,33 +165,34 @@ void unipi::sync_digital_inputs()
 	}
 }
 
-void unipi::sync_analog_inputs()
+void unipi::sync_analogue_inputs()
 {
-	if (active_analog_inputs > 0) {
-		auto next_index = read_pending_analog_input();
-		if (next_index) {
-			auto& input = analog_inputs[*next_index];
-			adc.configure(input.config);
-			input.pending = true;
-		}
+	auto next_index = read_pending_analogue_input();
+	if (next_index) {
+		auto& input = analogue_inputs[*next_index];
+		adc.configure(input.config);
+		input.pending = true;
 	}
 }
 
-void unipi::sync_digital_outputs()
+void unipi::sync_relays()
 {
 	relays.set_gpio(active_outputs);
 }
 
-/// Read the value of the currently pending input.
 /**
- *	Returns null the pending result was not ready, otherwise returns the index of next 
- *	input to read.
+ *  Read the value of the currently pending input and returns the index of next input to read, or
+ *  null if the pending result was not ready or no inputs are active.
  */
-optional<int> unipi::read_pending_analog_input()
+optional<int> unipi::read_pending_analogue_input()
 {
+	if (active_analogue_inputs <= 0) {
+		return nullopt;
+	}
+
 	int i = 0;
-	while (i < analog_input_count()) {
-		auto& input = analog_inputs[i];
+	while (i < analogue_input_count()) {
+		auto& input = analogue_inputs[i];
 		if (input.pending) {
 			auto result = adc.read();
 			if (result.config().ready == mcp3422_ready_state::result_ready) {
@@ -209,8 +207,8 @@ optional<int> unipi::read_pending_analog_input()
 		++i;
 	}
 
-	do i = (i + 1) % analog_input_count();
-	while (!analog_inputs[i].active);
+	do { i = (i + 1) % analogue_input_count(); }
+	while (!analogue_inputs[i].active);
 
 	return i;
 }

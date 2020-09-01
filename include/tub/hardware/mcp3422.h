@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include "tub/hardware/gpio.h"
 
 namespace tub {
 	constexpr std::uint_fast8_t mcp3422_ready_mask = 0x80;
@@ -46,20 +47,18 @@ namespace tub {
 		mcp3422_precision precision;
 		mcp3422_gain gain = mcp3422_gain::x1;
 
-		mcp3422_config(std::uint_fast8_t byte = 0);
-		std::uint_fast8_t pack() const;
+		mcp3422_config(std::uint_fast8_t byte = 0) noexcept;
+		std::uint_fast8_t pack() const noexcept;
 	};
 
 	class mcp3422_output {
 	public:
-		mcp3422_output();
-		mcp3422_output(std::uint8_t bytes[4]);
+		mcp3422_output() noexcept;
+		mcp3422_output(std::uint8_t bytes[4]) noexcept;
 
-		mcp3422_config config() const;
-
-		std::int_fast16_t raw_value() const;
-
-		float measured_voltage();
+		mcp3422_config config() const noexcept;
+		std::int_fast16_t raw_value() const noexcept;
+		float measured_voltage() const noexcept;
 
 	private:
 		std::int_fast32_t code;
@@ -68,16 +67,12 @@ namespace tub {
 
 	class mcp3422 {
 	public:
-		mcp3422(int address);
-		~mcp3422();
-
-		bool valid() const;
+		mcp3422(unsigned int bus, std::uint_fast8_t address);
 
 		void configure(mcp3422_config config);
-
 		mcp3422_output read();
 
 	private:
-		int device;
+		i2c_device device;
 	};
 }

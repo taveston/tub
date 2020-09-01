@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include "tub/hardware/gpio.h"
 
 namespace tub
 {
@@ -55,16 +56,15 @@ namespace tub
 
 	class mcp23008 {
 	public:
-		mcp23008(int address);
-		~mcp23008();
+		mcp23008(unsigned int bus, std::uint_fast8_t address);
 
 		mcp23008_pin get_gpio() const;
 
 		void set_inputs(mcp23008_pin pins);
 		void set_outputs(mcp23008_pin pins);
 		void set_gpio(mcp23008_pin high_pins);
-		 
+
 	private:
-		unsigned int device;
+		i2c_device device;
 	};
 }
