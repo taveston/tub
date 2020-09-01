@@ -8,7 +8,7 @@ using namespace std;
 using namespace tub;
 
 eeprom_24c02c::eeprom_24c02c(unsigned int bus, uint_fast8_t address)
-	: pigpio().i2c_open(bus, address)
+	: device(pigpio().i2c_open(bus, address))
 {
 }
 

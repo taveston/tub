@@ -1,24 +1,22 @@
-src := src/eeprom_24c02c.cpp src/mcp23008.cpp src/mcp3422.cpp src/unipi.cpp
+src := $(wildcard src/*.cpp)
 obj := $(src:src/%.cpp=obj/%.o)
 
-compile_flags := -std=c++2a -O3 -Wall -I./include -MMD 
-link_flags = -L./lib -lpigpio -ltub 
+compile_flags := -std=c++2a -O3 -Wall -Wno-attributes -I./include -MMD 
+link_flags := -lpigpio
 
-lib := lib/libtub.a
-exe := bin/unipiutil
+target := bin/unipiutil
 
-build: $(lib) $(exe)
+obj_except_target := $(filter-out $(target:bin/%=obj/%.o), $(obj))
+
+build: $(target)
 
 clean:
-	rm -rf obj/ lib/ bin/
+	rm -rf obj/ bin/
 
 rebuild: clean build
-	
-$(lib): $(obj) | lib/
-	ar crf $(lib) $(obj)
 
-bin/%: obj/%.o $(lib) | bin/
-	g++ $(link_flags) -o $@ $< 
+bin/%: obj/%.o $(obj_except_target) | bin/
+	g++ $(link_flags) -o $@ $< $(obj_except_target)
 
 obj/%.o: src/%.cpp | obj/
 	g++ $(compile_flags) -c $< -o $@ 
@@ -28,9 +26,5 @@ obj/:
 
 bin/:
 	mkdir -p bin
-
-lib/:
-	mkdir -p lib
 	
-.PRECIOUS: obj/%.o
 include $(wildcard obj/*.d)

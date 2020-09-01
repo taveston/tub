@@ -4,17 +4,17 @@
 
 namespace tub
 {
-	std::uint_fast8_t mcp23008_register_iodir = 0x00;
-	std::uint_fast8_t mcp23008_register_ipol = 0x01;
-	std::uint_fast8_t mcp23008_register_gpinten = 0x02;
-	std::uint_fast8_t mcp23008_register_defval = 0x03;
-	std::uint_fast8_t mcp23008_register_intcon = 0x04;
-	std::uint_fast8_t mcp23008_register_iocon = 0x05;
-	std::uint_fast8_t mcp23008_register_gppu = 0x06;
-	std::uint_fast8_t mcp23008_register_intf = 0x07;
-	std::uint_fast8_t mcp23008_register_intcap = 0x08;
-	std::uint_fast8_t mcp23008_register_gpio = 0x09;
-	std::uint_fast8_t mcp23008_register_olat = 0x0a;
+	constexpr std::uint_fast8_t mcp23008_register_iodir = 0x00;
+	constexpr std::uint_fast8_t mcp23008_register_ipol = 0x01;
+	constexpr std::uint_fast8_t mcp23008_register_gpinten = 0x02;
+	constexpr std::uint_fast8_t mcp23008_register_defval = 0x03;
+	constexpr std::uint_fast8_t mcp23008_register_intcon = 0x04;
+	constexpr std::uint_fast8_t mcp23008_register_iocon = 0x05;
+	constexpr std::uint_fast8_t mcp23008_register_gppu = 0x06;
+	constexpr std::uint_fast8_t mcp23008_register_intf = 0x07;
+	constexpr std::uint_fast8_t mcp23008_register_intcap = 0x08;
+	constexpr std::uint_fast8_t mcp23008_register_gpio = 0x09;
+	constexpr std::uint_fast8_t mcp23008_register_olat = 0x0a;
 
 	enum class mcp23008_pin : std::uint_fast8_t {
 		none = 0x00,

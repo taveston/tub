@@ -56,7 +56,7 @@ int set_output(int index, bool state)
 {
 
 	auto unipi = tub::unipi();
-	unipi.set_digital_output(index, state);
+	unipi.activate_relay(index, state);
 	unipi.sync();
 	return 0;
 }
@@ -66,14 +66,14 @@ int watch_inputs()
 
 	auto unipi = tub::unipi();
 	unipi.configure_digital_input(unipi_all, true);
-	unipi.configure_analog_input(unipi_all, true, mcp3422_precision::precision_18bit, mcp3422_gain::x4);
+	unipi.configure_analogue_input(unipi_all, true, mcp3422_precision::precision_18bit, mcp3422_gain::x4);
 
 	while (true) {
 		unipi.sync();
 		cout << '\r';
 
-		for (int i = 0; i < unipi.analog_input_count(); ++i) {
-			cout << "AI" << (i + 1) << " = " << unipi.analog_input(i) << " ";
+		for (int i = 0; i < unipi.analogue_input_count(); ++i) {
+			cout << "AI" << (i + 1) << " = " << unipi.analogue_input(i) << " ";
 		}
 
 		for (int i = 0; i < unipi.digital_input_count(); ++i) {
@@ -97,7 +97,7 @@ int main(int argc, char* argv[])
 			invalid_input("too few arguments");
 		}
 
-		if ("set"s == argv[1]) {
+		if ("relay"s == argv[1]) {
 			if (argc < 4) {
 				invalid_input("wrong argument count");
 			}

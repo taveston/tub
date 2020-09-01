@@ -78,14 +78,14 @@ float unipi::analogue_input(int index) const noexcept
 
 bool unipi::relay_state(int index) const noexcept
 {
-	return (active_outputs & select_output_pin(index)) != mcp23008_pin::none;
+	return (active_outputs & select_relay_pin(index)) != mcp23008_pin::none;
 }
 
 void unipi::activate_relay(int index, bool value) noexcept
 {
 	if (index == unipi_all) {
 		for (int i = 0; i < 8; ++i) {
-			digital_output(i, value);
+			activate_relay(i, value);
 		}
 	} else if (value) {
 		active_outputs |= select_relay_pin(index);
@@ -98,7 +98,7 @@ void unipi::configure_digital_input(int index, bool enabled) noexcept
 {
 	if (index == unipi_all) {
 		for (int i = 0; i < digital_input_count(); ++i) {
-			configure_digital_input(i, active);
+			configure_digital_input(i, enabled);
 		}
 	} else if (index >= 0 && index < digital_input_count()) {
 		auto& input = digital_inputs[index];
@@ -112,16 +112,16 @@ void unipi::configure_analogue_input(
 		int index,
 		bool enabled,
 		mcp3422_precision precision,
-		mcp3422_gain gain)
+		mcp3422_gain gain) noexcept
 {
 	if (index == unipi_all) {
 		for (int i = 0; i < analogue_input_count(); ++i) {
 			configure_analogue_input(i, enabled);
 		}
-	} else if (index >= 0 && index < analogue_ipnut_count()) {
+	} else if (index >= 0 && index < analogue_input_count()) {
 		auto config = mcp3422_config();
 
-		config.chanel = index == 1 ? mcp3422_channel::channel_2 : mcp3422_channel::channel_1;
+		config.channel = index == 1 ? mcp3422_channel::channel_2 : mcp3422_channel::channel_1;
 		config.precision = precision;
 		config.gain = gain;
 		config.ready = mcp3422_ready_state::initiate_conversion;

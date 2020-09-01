@@ -1,3 +1,4 @@
+/*
 #include <pigpio.h>
 #include <chrono>
 
@@ -220,3 +221,4 @@ void main()
 	while (true) {
 	}
 }
+*/

@@ -2,7 +2,6 @@
 #include "tub/hardware/gpio.h"
 
 #include <algorithm>
-#include <format>
 #include <pigpio.h>
 
 using namespace tub;
@@ -48,7 +47,7 @@ namespace {
 		}
 	}
 
-	constexpr uint_fast32_t decode(const uint8_t* begin, const uint8_t* end, uint_fast32_t mask) noexcept
+	uint_fast32_t decode(const uint8_t* begin, const uint8_t* end, uint_fast32_t mask) noexcept
 	{
 		uint_fast32_t result = 0;
 		for_each(begin, end, [&result](uint_fast32_t byte) {
@@ -130,7 +129,7 @@ mcp3422::mcp3422(unsigned int bus, std::uint_fast8_t address)
 
 void mcp3422::configure(mcp3422_config config)
 {
-	device.write_byte(device, config.pack());
+	device.write_byte(config.pack());
 }
 
 mcp3422_output mcp3422::read()
