@@ -9,12 +9,20 @@ namespace {
 
 logic_controller::logic_controller(
 		relay_controller& relays,
-		tub_sensors& sensors) : 
+		tub_sensors& sensors,
+		unipi_device& unipi) : 
 	relays(&relays),
 	sensors(&sensors),
+	unipi(&unipi),
 	next_pump_timeout(null_timeout),
-	pump_timeout(30min)
+	pump_timeout(30min),
+	status_change([](const char*) {})
 {
+}
+
+void logic_controller::on_status_change(status_callback cb)
+{
+	status_change = move(cb);
 }
 
 void logic_controller::configure_pump_timeout(clock::duration timeout)
@@ -109,6 +117,8 @@ bool logic_controller::heat_required() const
 void logic_controller::update()
 {
 	if (timeout_pending() && clock::now() >= next_pump_timeout) {
+		status_change("pump timeout elapsed");
+
 		// shut off pumps and lights after timeout elapses
 		circulation = circulation_mode::none;
 		jets_on = false;

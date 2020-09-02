@@ -1,5 +1,6 @@
 #pragma once
 #include <chrono>
+#include <functional>
 #include <optional>
 
 #include "relay_controller.h"
@@ -24,22 +25,22 @@ namespace tub
 	class logic_controller {
 	public:
 		using clock = std::chrono::steady_clock;
+		using status_callback = std::function<void(const char*)>;
 
 		logic_controller(
 				relay_controller& relays,
-				tub_sensors& sensors);
+				tub_sensors& sensors,
+				unipi_device& unipi);
 
 		void configure_pump_timeout(clock::duration timeout);
 		void configure_standby_setpoint(float value);
 		void configure_setpoint(float value);
-
 		void change_circulation_mode(circulation_mode mode);
 		void change_heat_mode(heat_mode mode);
 		void activate_jets(bool value);
 		void activate_lights(bool value);
-
+		void on_status_change(status_callback callback);
 		void update();
-
 	private:
 		bool heat_required() const;
 		bool timeout_pending() const;
@@ -47,6 +48,7 @@ namespace tub
 
 		relay_controller* relays;
 		tub_sensors* sensors;
+		unipi_device* unipi;
 		float standby_setpoint = 10.0f;
 		float ready_setpoint = 38.0f;
 		circulation_mode circulation = circulation_mode::none;
@@ -55,5 +57,6 @@ namespace tub
 		bool lights_on = false;
 		clock::time_point next_pump_timeout;
 		clock::duration pump_timeout;
+		status_callback status_change;
 	};
 }
