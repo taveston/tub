@@ -88,12 +88,15 @@ namespace {
 }
 
 tub_sensors::tub_sensors(unipi_device& unipi) :
-	unipi(&unipi),
-	temp_readings(sensor_samples, 0.0f),
-	flow_readings(sensor_samples, false)
+	unipi(&unipi)
 {
 	unipi.configure_digital_input(0, true);
-	unipi.configure_analogue_input(0, true, precision = mcp3422_precision::precision_18bit);
+	unipi.configure_analogue_input(0, true, mcp3422_precision::precision_18bit);
+}
+
+bool tub_sensors::ready() const
+{
+	return flow_readings.size() >= sensor_samples && temp_readings.size() >= sensor_samples;
 }
 
 bool tub_sensors::flow_detected() const
@@ -108,13 +111,19 @@ float tub_sensors::temperature() const
 
 void tub_sensors::update()
 {
-	flow_readings.pop_front();
+	if (flow_readings.size() >= sensor_samples) {
+		flow_readings.pop_front();
+	}
+
 	flow_readings.push_back(unipi->digital_input(0));
 	flow_value = count(flow_readings.begin(), flow_readings.end(), true) > max(sensor_samples / 2, 1);
 
-	temp_readings.pop_front();
+	if (temp_readings.size() >= sensor_samples) {
+		temp_readings.pop_front();
+	}
+
 	temp_readings.push_back(unipi->analogue_input(0));
-	float input_voltage = accumulate(temp_readings.begin(), temp_readings.end(), 0.0f) /  sensor_samples;
+	float input_voltage = accumulate(temp_readings.begin(), temp_readings.end(), 0.0f) /  temp_readings.size();
 
 	temp_value = temp_from_resistance(resistance_from_voltage(input_voltage));
 }

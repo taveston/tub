@@ -8,6 +8,7 @@ namespace tub
 	public:
 		tub_sensors(unipi_device& unipi);
 
+		bool ready() const;
 		bool flow_detected() const;
 		float temperature() const;
 		void update();

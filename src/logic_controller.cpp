@@ -119,11 +119,7 @@ bool logic_controller::timeout_pending() const
 
 bool logic_controller::heat_required() const
 {
-	auto setpoint = heat == heat_mode::standby
-		? standby_setpoint
-		: ready_setpoint;
-
-	return sensors->temperature() < setpoint;
+	return sensors->ready() && sensors->temperature() < current_setpoint();
 }
 
 void logic_controller::update()
@@ -137,10 +133,6 @@ void logic_controller::update()
 		lights_on = false;
 
 		next_pump_timeout = null_timeout;
-	}
-
-	if (heat_required() && !sensors->flow_detected()) {
-		status_change("waiting for flow");
 	}
 
 	relays->activate_circulation_pump(heat_required() || circulation != circulation_mode::none);

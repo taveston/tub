@@ -43,15 +43,16 @@ namespace tub
 		void activate_lights(bool value);
 		void on_status_change(status_callback callback);
 		void update();
-	private:
+		
 		bool heat_required() const;
+	private:
 		bool timeout_pending() const;
 		void reset_timeout();
 
 		relay_controller* relays;
 		tub_sensors* sensors;
 		unipi_device* unipi;
-		float standby_setpoint = 10.0f;
+		float standby_setpoint = 12.0f;
 		float ready_setpoint = 38.0f;
 		circulation_mode circulation = circulation_mode::none;
 		heat_mode heat = heat_mode::standby;

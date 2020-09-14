@@ -16,14 +16,18 @@ unipi_device unipi;
 relay_controller relays(unipi);
 tub_sensors sensors(unipi);
 logic_controller logic(relays, sensors, unipi);
-bool exit = false;
+bool quit = false;
 
 void print_status()
 {
-	cout << '\r';
+	cout << setfill(' ') << setw(80) << '\r';
 
 	cout << "TEMP " << setw(4) << fixed << setprecision(1)
 		 << sensors.temperature() << " / " << logic.current_setpoint() << ' ';
+
+	if (logic.heat_required()) {
+		cout << "(HR) ";
+	}
 
 	if (relays.circulation_active()) {
 		if (relays.high_speed_active()) {
@@ -57,11 +61,11 @@ void update_loop()
 	auto next_iteration = clock::now();
 	auto lock = unique_lock(sync);
 
-	logic_controller.on_status_change([](const char* status) {
+	logic.on_status_change([](const char* status) {
 		cout << '\n' << status << '\n';
 	});
 
-	while (!exit) {
+	while (!quit) {
 		lock.unlock();
 
 		this_thread::sleep_until(next_iteration);
@@ -79,16 +83,13 @@ void update_loop()
 int main()
 {
 	try {
-		auto worker  = async(&update_loop, launch::async);
-		while (worker.wait_for(0s) != future_status::ready) {
+		auto worker  = async(launch::async, &update_loop);
+		while (worker.wait_for(1s) != future_status::ready) {
+			char key = cin.get();
 			auto lock = lock_guard(sync);
-
-			char key;
-			cin >> key;
-
 			switch (key) {
 				case 'q':
-					exit = true;
+					quit = true;
 					break;
 			}
 		}
