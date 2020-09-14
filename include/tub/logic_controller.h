@@ -32,6 +32,8 @@ namespace tub
 				tub_sensors& sensors,
 				unipi_device& unipi);
 
+		float current_setpoint() const;
+
 		void configure_pump_timeout(clock::duration timeout);
 		void configure_standby_setpoint(float value);
 		void configure_setpoint(float value);

@@ -10,7 +10,7 @@ namespace {
 logic_controller::logic_controller(
 		relay_controller& relays,
 		tub_sensors& sensors,
-		unipi_device& unipi) : 
+		unipi_device& unipi) :
 	relays(&relays),
 	sensors(&sensors),
 	unipi(&unipi),
@@ -18,6 +18,18 @@ logic_controller::logic_controller(
 	pump_timeout(30min),
 	status_change([](const char*) {})
 {
+}
+
+float logic_controller::current_setpoint() const
+{
+	switch (heat_mode()) {
+		case tub::heat_mode::ready:
+			return ready_setpoint;
+
+		case tub::heat_mode::standby:
+		default:
+			return standby_setpoint;
+	}
 }
 
 void logic_controller::on_status_change(status_callback cb)
@@ -127,8 +139,12 @@ void logic_controller::update()
 		next_pump_timeout = null_timeout;
 	}
 
+	if (heat_required() && !sensors->flow_detected()) {
+		status_change("waiting for flow");
+	}
+
 	relays->activate_circulation_pump(heat_required() || circulation != circulation_mode::none);
-	relays->activate_heater(sensors->flow_detected() && heat_required());
+	relays->activate_heater(heat_required() && sensors->flow_detected());
 	relays->activate_high_speed(circulation == circulation_mode::fast);
 	relays->activate_jets(jets_on);
 	relays->activate_lights(lights_on);

@@ -10,7 +10,6 @@ namespace tub
 
 		bool flow_detected() const;
 		float temperature() const;
-
 		void update();
 
 	private:
