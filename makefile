@@ -1,8 +1,11 @@
 src := $(wildcard src/*.cpp)
 obj := $(src:src/%.cpp=obj/%.o)
 
-compile_flags := -std=c++2a -O3 -Wall -Wno-attributes -I./include -MMD 
-link_flags := -lpigpio
+release_flags := -O3
+debug_flags := -g3
+
+compile_flags := -std=c++2a -Wall -Wno-attributes -I./include -MMD $(release_flags)
+link_flags := -lpigpio $(release_flags)
 
 target := bin/unipiutil bin/tubctl
 
@@ -27,4 +30,6 @@ obj/:
 bin/:
 	mkdir -p bin
 	
+.PRECIOUS: $(obj)
+
 include $(wildcard $(obj:%.o=%.d))

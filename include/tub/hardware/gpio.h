@@ -5,7 +5,7 @@
 
 namespace tub
 {
-	class gpio_error : std::runtime_error {
+	class gpio_error : public std::runtime_error {
 	public:
 		gpio_error(const std::string& what);
 		gpio_error(const char* what);
