@@ -1,28 +1,38 @@
 #include "tub/service/server.h"
 
+#include <stdexcept>
+#include <future>
+#include <chrono>
+
+#include <unistd.h>
 #include <sys/socket.h>
+#include <sys/un.h>
 
 using namespace tub;
+using namespace tub::service;
 using namespace std;
+using namespace std::chrono;
 
 server::server()
 {
 	// could probably use a datagram procol instead as the messages are tiny and fixed size
 	listen_socket = socket(AF_UNIX, SOCK_STREAM, 0);
 	if (listen_socket < 0) {
-		throw std::runtime_error();
+		throw runtime_error("socket error");
 	}
 
 	sockaddr_un address;
 	address.sun_family = AF_UNIX;
-	address.sun_path = deamon_socket_name;
 
-	if (bind(listen_socket, reinterpret_cast<sockaddr*>(address), sizeof(address)) < 0) {
-		throw std::runtime_error();
+	auto name = socket_name();
+	name.copy(address.sun_path, name.size(), sizeof(address.sun_path));
+
+	if (bind(listen_socket, reinterpret_cast<sockaddr*>(&address), sizeof(address)) < 0) {
+		throw std::runtime_error("socket error");
 	}
 
 	if (listen(listen_socket, 5) != 0) {
-		throw std::runtime_error();
+		throw std::runtime_error("socket error");
 	}
 }
 
@@ -33,12 +43,12 @@ server::~server()
 
 void server::run()
 {
-	auto worker = async([this]() { update_loop(); }, launch::async);
+	auto worker = async(launch::async, [this]() { update_loop(); });
 	try {
 		while (worker.wait_for(0s) != future_status::ready) {
 			auto client = accept(listen_socket, NULL, NULL);
 			if (client < 0) {
-				throw std::runtime_error();
+				throw runtime_error("socket error");
 			}
 
 			try {
@@ -76,7 +86,7 @@ service_response_message server::process_message(const service_command_message& 
 		case service_command::set_circulation_mode: {
 			auto mode = static_cast<circulation_mode>(message.value);
 
-			if (mode != circulation_mode::none &&
+			if (mode != circulation_mode::off &&
 				mode != circulation_mode::slow &&
 				mode != circulation_mode::fast)
 			{
@@ -98,14 +108,14 @@ service_response_message server::process_message(const service_command_message& 
 		}
 
 		case service_command::set_jet_mode:
-			logic.set_jet_mode(value != 0);
+			logic.set_jets_active(message.value != 0);
 			return service_response_message(service_result_code::ok);
 
-		case service_command::read_status;
-			tub_status status;
+		case service_command::read_status:
+			tub_status_data status;
 			status.intake_temperature = static_cast<int16_t>(sensors.temperature() * 1000);
 			status.heater_temperature = 0;
-			status.timeout_remaining = static_cast<uint16_t>(seconds(logic.time_remaining()).count());
+			status.timeout_remaining = static_cast<uint16_t>(logic.time_remaining().value_or(0s).count());
 			status.flags =
 				(sensors.flow_detected() ? status_flags::flow_switch : 0) |
 				(relays.heater_active() ? status_flags::heater : 0) |

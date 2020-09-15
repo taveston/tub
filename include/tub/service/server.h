@@ -1,9 +1,9 @@
 #pragma once
 #include <mutex>
 #include "tub/hardware/unipi_device.h"
-#include "tub/logic_controller.h"
-#include "tub/relay_controller.h"
-#include "tub/tub_sensors.h"
+#include "tub/controller/logic_controller.h"
+#include "tub/controller/relay_controller.h"
+#include "tub/controller/tub_sensors.h"
 #include "commands.h"
 
 namespace tub::service
@@ -20,7 +20,7 @@ namespace tub::service
 
 		service_response_message process_message(const service_command_message& message);
 
-		unipi_device unipi; = unipi_device();
+		unipi_device unipi = unipi_device();
 		relay_controller relays = relay_controller(unipi);
 		tub_sensors sensors = tub_sensors(unipi);
 		logic_controller logic = logic_controller(relays, sensors, unipi);

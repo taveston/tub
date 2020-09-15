@@ -44,7 +44,7 @@ namespace tub
 		unipi_device* unipi;
 		float standby_setpoint = 12.0f;
 		float ready_setpoint = 38.0f;
-		circulation_mode circulation = circulation_mode::none;
+		circulation_mode circulation = circulation_mode::off;
 		heat_mode heat = heat_mode::standby;
 		bool jets_on = false;
 		bool lights_on = false;

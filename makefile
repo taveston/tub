@@ -4,7 +4,7 @@ obj := $(src:src/%.cpp=obj/%.o)
 release_flags := -O3
 debug_flags := -g3
 
-compile_flags := -std=c++2a -Wall -Wno-attributes -I./include -MMD $(release_flags)
+compile_flags := -std=c++2a -Wall -Wfatal-errors -Wno-attributes -I./include -MMD $(release_flags)
 link_flags := -lpigpio -lpthread $(release_flags)
 
 target := bin/unipiutil bin/tubctl bin/tub bin/tubd

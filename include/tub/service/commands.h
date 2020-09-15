@@ -1,26 +1,29 @@
 #pragma once
+#include <string_view>
 #include <cstdint>
 
 namespace tub::service
 {
 	namespace status_flags {
 		// indicates that the flow switch is closed, indicating that water is flowing into the heater
-		static constexpr std::uint16_t flow_switch = 0x01,
+		static constexpr std::uint16_t flow_switch = 0x01;
 
 		// indicates that the heater has been activated
-		static constexpr std::uint16_t heater = 0x02,
+		static constexpr std::uint16_t heater = 0x02;
 
 		// indicates that the jet pumps have been activated
-		static constexpr std::uint16_t jet_pumps = 0x04,
+		static constexpr std::uint16_t jet_pumps = 0x04;
 
 		// iindicates that the circulation pump has been activated
-		static constexpr std::uint16_t circulation_pump = 0x08,
+		static constexpr std::uint16_t circulation_pump = 0x08;
 
 		// indicates that the circulation pump is running at high speed
-		static constexpr std::uint16_t high_speed = 0x10
+		static constexpr std::uint16_t high_speed = 0x10;
 	};
 
-	enum class service_result_code : std::uint32_t {
+	static constexpr std::string_view socket_name() { return "\0run/tub/socket"; }
+
+	enum class service_result_code : std::int32_t {
 		bad_command = -3,
 		bad_param = -2,
 		error = -1,
@@ -68,7 +71,7 @@ namespace tub::service
 		tub_status_data status;
 
 		service_response_message(service_result_code result)
-			: service_response_message(result)
+			: result(result)
 		{
 		}
 
