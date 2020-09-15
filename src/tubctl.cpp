@@ -7,6 +7,7 @@
 #include <iostream>
 #include <mutex>
 #include <thread>
+#include <string>
 
 using namespace std;
 using namespace tub;
@@ -20,38 +21,53 @@ bool quit = false;
 
 void print_status()
 {
-	cout << setfill(' ') << setw(80) << '\r';
+	cout << '\r' << '[';
 
-	cout << "TEMP " << setw(4) << fixed << setprecision(1)
-		 << sensors.temperature() << " / " << logic.current_setpoint() << ' ';
+	if (!sensors.ready()) {
+		cout << "----";
+	} else {
+		cout << setw(4) << fixed << setprecision(1) << sensors.temperature();
+	}
 
-	if (logic.heat_required()) {
-		cout << "(HR) ";
+	cout << '/' << setw(4) << fixed << setprecision(1) << logic.current_setpoint();
+	cout << ' ';
+
+	if (sensors.flow_detected()) {
+		cout << "flow ";
+	} else {
+		cout << "     ";
 	}
 
 	if (relays.circulation_active()) {
 		if (relays.high_speed_active()) {
-			cout << "FAST ";
+			cout << "fast ";
 		} else {
-			cout << "SLOW ";
+			cout << "slow ";
 		}
-	}
-
-	if (sensors.flow_detected()) {
-		cout << "FLOW ";
+	} else {
+		cout << "     ";
 	}
 
 	if (relays.heater_active()) {
-		cout << "HEAT ";
+		cout << "heat ";
+	} else {
+		cout << "     ";
 	}
 
 	if (relays.high_speed_active()) {
-		cout << "JETS ";
+		cout << "jets ";
+	} else {
+		cout << "     ";
 	}
 
 	if (relays.lights_active()) {
-		cout << "LIGHTS ";
+		cout << "lights ";
+	} else {
+		cout << "       ";
 	}
+
+
+	cout << "]>" << flush;
 }
 
 void update_loop()
@@ -66,6 +82,7 @@ void update_loop()
 	});
 
 	while (!quit) {
+		print_status();
 		lock.unlock();
 
 		this_thread::sleep_until(next_iteration);
@@ -75,23 +92,38 @@ void update_loop()
 		logic.update();
 		sensors.update();
 		unipi.sync();
-
-		print_status();
 	};
+}
+
+void process_command(string_view command)
+{
+	auto lock = lock_guard(sync);
+
+	if (command == "q") {
+		quit = true;
+	} else if (command == "r") {
+		logic.change_heat_mode(heat_mode::ready);
+		cout << "Enter ready mode\n";
+	} else if (command == "s") {
+		logic.change_heat_mode(heat_mode::standby);
+		cout << "Enter standby mode\n";
+	} else if (command == "h") {
+		logic.change_circulation_mode(circulation_mode::fast);
+		cout << "Circulation = high\n";
+	} else if (command == "l") {
+		logic.change_circulation_mode(circulation_mode::slow);
+		cout << "Circulation = slow \n";
+	}
 }
 
 int main()
 {
 	try {
 		auto worker  = async(launch::async, &update_loop);
+		auto command = string();;
 		while (worker.wait_for(1s) != future_status::ready) {
-			char key = cin.get();
-			auto lock = lock_guard(sync);
-			switch (key) {
-				case 'q':
-					quit = true;
-					break;
-			}
+			cin >> command;
+			process_command(command);
 		}
 
 		worker.get();

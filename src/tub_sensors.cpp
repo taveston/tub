@@ -101,12 +101,12 @@ bool tub_sensors::ready() const
 
 bool tub_sensors::flow_detected() const
 {
-	return flow_value;
+	return ready() && flow_value;
 }
 
 float tub_sensors::temperature() const
 {
-	return temp_value;
+	return ready() ? temp_value : 0.0f;
 }
 
 void tub_sensors::update()
@@ -116,7 +116,7 @@ void tub_sensors::update()
 	}
 
 	flow_readings.push_back(unipi->digital_input(0));
-	flow_value = count(flow_readings.begin(), flow_readings.end(), true) > max(sensor_samples / 2, 1);
+	flow_value = count(flow_readings.begin(), flow_readings.end(), true) > max(static_cast<int>(flow_readings.size()) / 2, 1);
 
 	if (temp_readings.size() >= sensor_samples) {
 		temp_readings.pop_front();

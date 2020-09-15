@@ -22,11 +22,11 @@ logic_controller::logic_controller(
 
 float logic_controller::current_setpoint() const
 {
-	switch (heat_mode()) {
-		case tub::heat_mode::ready:
+	switch (heat) {
+		case heat_mode::ready:
 			return ready_setpoint;
 
-		case tub::heat_mode::standby:
+		case heat_mode::standby:
 		default:
 			return standby_setpoint;
 	}
