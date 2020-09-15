@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <stdexcept>
 #include <string>
+#include <thread>
 
 #include "tub/service/client.h"
 
@@ -66,6 +67,19 @@ void print_usage(const char* prog)
 	printf("usage: %s ( kill | status | set PROP VALUE )\n", prog);
 }
 
+void print_status(const tub::service::tub_status_data& status)
+{
+	printf("intake = %.2f, ", status.intake_temperature / 1000.0f);
+	printf("heater = %.2f, ", status.heater_temperature / 1000.0f);
+	printf("timeout = %is, ", status.timeout_remaining);
+	printf("flags = %c%c%c%c%c",
+		status.flags & heater ? 'h' : ' ',
+		status.flags & jet_pumps ? 'j' : ' ',
+		status.flags & circulation_pump ? 'c' : ' ',
+		status.flags & high_speed ? '+' : ' ',
+		status.flags & flow_switch ? 'f' : ' ');
+}
+
 int main(int argc, char* argv[])
 {
 	if (argc < 2) {
@@ -80,18 +94,8 @@ int main(int argc, char* argv[])
 	if (cmd == "kill") {
 		client.kill_server();
 	} else if (cmd == "status") {
-		auto status = client.read_status();
-
-		printf("intake temp = %.2f\n", status.intake_temperature / 1000.0f);
-		printf("heater temp = %.2f\n", status.heater_temperature / 1000.0f);
-		printf("timeout = %is\n", status.timeout_remaining);
-		printf("flags = %c%c%c%c%c\n",
-				status.flags & flow_switch ? 'F' : ' ',
-				status.flags & heater ? 'H' : ' ',
-				status.flags & jet_pumps ? 'J' : ' ',
-				status.flags & circulation_pump ? 'C' : ' ',
-				status.flags & high_speed ? '+' : ' ');
-
+		print_status(client.read_status());
+		printf("\n");
 	} else if (cmd == "set") {
 		if (argc < 4) {
 			printf("not enough arguments\n");
@@ -114,6 +118,15 @@ int main(int argc, char* argv[])
 			client.set_heat_mode(parse_heat_mode(value));
 		} else if (field == "jets") {
 			client.set_jet_mode(parse_boolean(value));
+		}
+	} else if (cmd == "watch") {
+		string blank(80, ' ');
+		
+		while (true) {
+			printf("\r%s\r", blank.data());
+			print_status(client.read_status());
+			fflush(stdout);
+			this_thread::sleep_for(500ms);
 		}
 	}
 }

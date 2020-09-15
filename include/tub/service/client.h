@@ -18,10 +18,5 @@ namespace tub::service
 		void set_heat_mode(heat_mode mode);
 		void set_jet_mode(bool active);
 		tub_status_data read_status();
-
-	private:
-		service_response_message send_message(const service_command_message& msg);
-
-		int client_socket;
 	};
 };

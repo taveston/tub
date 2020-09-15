@@ -21,7 +21,7 @@ namespace tub::service
 		static constexpr std::uint16_t high_speed = 0x10;
 	};
 
-	static constexpr std::string_view socket_name() { return "run/tubsocket"; }
+	static constexpr const char* socket_name() { return "/run/tub.socket"; }
 
 	enum class service_result_code : std::int32_t {
 		bad_command = -3,

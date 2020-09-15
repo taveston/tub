@@ -8,8 +8,6 @@ using namespace tub;
 using namespace std;
 
 namespace {
-	static constexpr int sensor_samples = 100;
-
 	// According to a very sketchy schematic on the UniPi web site there is an internal resistor
 	// network connecting the analogue input terminals. We use this to derive the thermometer
 	// resistance from the voltage.
@@ -92,11 +90,14 @@ tub_sensors::tub_sensors(unipi_device& unipi) :
 {
 	unipi.configure_digital_input(0, true);
 	unipi.configure_analogue_input(0, true, mcp3422_precision::precision_18bit);
+
+	fill(begin(flow_readings), end(flow_readings), false);
+	fill(begin(temp_readings), end(temp_readings), 0.0f);
 }
 
 bool tub_sensors::ready() const
 {
-	return flow_readings.size() >= sensor_samples && temp_readings.size() >= sensor_samples;
+	return sample_index >= max_samples;
 }
 
 bool tub_sensors::flow_detected() const
@@ -111,19 +112,12 @@ float tub_sensors::temperature() const
 
 void tub_sensors::update()
 {
-	if (flow_readings.size() >= sensor_samples) {
-		flow_readings.pop_front();
-	}
+	flow_readings[sample_index % max_samples] = unipi->digital_input(0);
+	temp_readings[sample_index % max_samples] = unipi->analogue_input(0);
+	++sample_index;
 
-	flow_readings.push_back(unipi->digital_input(0));
-	flow_value = count(flow_readings.begin(), flow_readings.end(), true) > max(static_cast<int>(flow_readings.size()) / 2, 1);
+	flow_value = count(begin(flow_readings), end(flow_readings), true) > max(max_samples / 2, 1);
 
-	if (temp_readings.size() >= sensor_samples) {
-		temp_readings.pop_front();
-	}
-
-	temp_readings.push_back(unipi->analogue_input(0));
-	float input_voltage = accumulate(temp_readings.begin(), temp_readings.end(), 0.0f) /  temp_readings.size();
-
+	float input_voltage = accumulate(begin(temp_readings), end(temp_readings), 0.0f) / max_samples;
 	temp_value = temp_from_resistance(resistance_from_voltage(input_voltage));
 }

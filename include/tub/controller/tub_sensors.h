@@ -14,9 +14,12 @@ namespace tub
 		void update();
 
 	private:
+		static constexpr int max_samples = 16;
+
 		unipi_device* unipi;
-		std::deque<float> temp_readings;
-		std::deque<bool> flow_readings;
+		float temp_readings[max_samples];
+		bool flow_readings[max_samples];
+		int sample_index = 0;
 		bool flow_value = false;
 		float temp_value = 0.0f;
 	};

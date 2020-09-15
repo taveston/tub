@@ -1,7 +1,7 @@
 #include "tub/service/server.h"
 
 #include <stdexcept>
-#include <future>
+#include <thread>
 #include <chrono>
 
 #include <unistd.h>
@@ -18,34 +18,35 @@ server::server()
 	// could probably use a datagram procol instead as the messages are tiny and fixed size
 	listen_socket = socket(AF_UNIX, SOCK_STREAM, 0);
 	if (listen_socket < 0) {
-		throw runtime_error("socket error");
+		throw runtime_error("socket create error");
 	}
 
-	sockaddr_un address;
+	sockaddr_un address = { 0 };
 	address.sun_family = AF_UNIX;
-
-	auto name = socket_name();
-	name.copy(address.sun_path, sizeof(address.sun_path));
+	strcpy(address.sun_path, socket_name());
 
 	if (bind(listen_socket, reinterpret_cast<sockaddr*>(&address), sizeof(address)) < 0) {
-		throw std::runtime_error("socket error");
+		throw runtime_error("socket bind error");
 	}
 
 	if (listen(listen_socket, 5) != 0) {
-		throw std::runtime_error("socket error");
+		throw runtime_error("socket listen error");
 	}
 }
 
 server::~server()
 {
 	close(listen_socket);
+	unlink(socket_name());
 }
 
 void server::run()
 {
-	auto worker = async(launch::async, [this]() { update_loop(); });
+	auto worker = thread([this]() { update_loop(); });
+	auto lock = unique_lock(sync);
 	try {
-		while (worker.wait_for(0s) != future_status::ready) {
+		while (!quit) {
+			lock.unlock();
 			auto client = accept(listen_socket, NULL, NULL);
 			if (client < 0) {
 				throw runtime_error("socket error");
@@ -61,12 +62,18 @@ void server::run()
 				close(client);
 				throw;
 			}
+
+			lock.lock();
 		}
 	}
 	catch (...) {
+		lock.lock();
 		quit = true;
+		lock.unlock();
+		worker.join();
 		throw;
 	}
+	worker.join();
 }
 
 service_response_message server::process_message(const service_command_message& message)
@@ -115,7 +122,8 @@ service_response_message server::process_message(const service_command_message& 
 			tub_status_data status;
 			status.intake_temperature = static_cast<int16_t>(sensors.temperature() * 1000);
 			status.heater_temperature = 0;
-			status.timeout_remaining = static_cast<uint16_t>(logic.time_remaining().value_or(0s).count());
+			status.timeout_remaining = static_cast<uint16_t>(
+				duration_cast<seconds>(logic.time_remaining().value_or(0s)).count());
 			status.flags =
 				(sensors.flow_detected() ? status_flags::flow_switch : 0) |
 				(relays.heater_active() ? status_flags::heater : 0) |
