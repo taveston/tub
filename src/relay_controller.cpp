@@ -1,4 +1,4 @@
-#include "tub/relay_controller.h"
+#include "tub/controller/relay_controller.h"
 
 using namespace tub;
 

@@ -1,4 +1,4 @@
-#include "tub/logic_controller.h"
+#include "tub/controller/logic_controller.h"
 
 using namespace std;
 using namespace tub;
@@ -20,6 +20,15 @@ logic_controller::logic_controller(
 {
 }
 
+optional<logic_controller::clock::duration> logic_controller::time_remaining() const
+{
+	if (next_pump_timeout == null_timeout) {
+		return nullopt;
+	} else {
+		return next_pump_timeout - clock::now();
+	}
+}
+
 float logic_controller::current_setpoint() const
 {
 	switch (heat) {
@@ -37,7 +46,7 @@ void logic_controller::on_status_change(status_callback cb)
 	status_change = move(cb);
 }
 
-void logic_controller::configure_pump_timeout(clock::duration timeout)
+void logic_controller::set_pump_timeout(clock::duration timeout)
 {
 	if (timeout > 6h) {
 		timeout = 6h;
@@ -54,7 +63,7 @@ void logic_controller::configure_pump_timeout(clock::duration timeout)
 	pump_timeout = timeout;
 }
 
-void logic_controller::configure_standby_setpoint(float value)
+void logic_controller::set_standby_setpoint(float value)
 {
 	if (value < minimum_temperature()) {
 		value = minimum_temperature();
@@ -71,7 +80,7 @@ void logic_controller::configure_standby_setpoint(float value)
 	standby_setpoint = value;
 }
 
-void logic_controller::configure_setpoint(float value)
+void logic_controller::set_ready_setpoint(float value)
 {
 	if (value < minimum_temperature()) {
 		value = minimum_temperature();
@@ -88,25 +97,25 @@ void logic_controller::configure_setpoint(float value)
 	ready_setpoint = value;
 }
 
-void logic_controller::change_circulation_mode(circulation_mode value)
+void logic_controller::set_circulation_mode(circulation_mode value)
 {
 	circulation = value;
 	reset_timeout();
 }
 
-void logic_controller::change_heat_mode(heat_mode mode)
+void logic_controller::set_heat_mode(heat_mode mode)
 {
 	heat = mode;
 	reset_timeout();
 }
 
-void logic_controller::activate_jets(bool value)
+void logic_controller::set_jets_active(bool value)
 {
 	jets_on = value;
 	reset_timeout();
 }
 
-void logic_controller::activate_lights(bool value)
+void logic_controller::set_lights_active(bool value)
 {
 	lights_on = value;
 	reset_timeout();
@@ -128,14 +137,14 @@ void logic_controller::update()
 		status_change("pump timeout elapsed");
 
 		// shut off pumps and lights after timeout elapses
-		circulation = circulation_mode::none;
+		circulation = circulation_mode::off;
 		jets_on = false;
 		lights_on = false;
 
 		next_pump_timeout = null_timeout;
 	}
 
-	relays->activate_circulation_pump(heat_required() || circulation != circulation_mode::none);
+	relays->activate_circulation_pump(heat_required() || circulation != circulation_mode::off);
 	relays->activate_heater(heat_required() && sensors->flow_detected());
 	relays->activate_high_speed(circulation == circulation_mode::fast);
 	relays->activate_jets(jets_on);

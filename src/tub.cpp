@@ -1,8 +1,13 @@
-#include <cstdib>
+#include <charconv>
+#include <cstdio>
+#include <cstdlib>
+#include <stdexcept>
 #include <string>
 
-using std;
-using tub::server::status_flags;
+#include "tub/service/client.h"
+
+using namespace std;
+using namespace tub::service::status_flags;
 
 tub::circulation_mode parse_circulation_mode(string_view text)
 {
@@ -13,22 +18,22 @@ tub::circulation_mode parse_circulation_mode(string_view text)
 	} else if (text == "fast") {
 		return tub::circulation_mode::fast;
 	} else {
-		throw invalid_argument();
+		throw invalid_argument("invalid circulation mode");
 	}
 }
 
-tub::circulation_mode parse_heat_mode(string_view text)
+tub::heat_mode parse_heat_mode(string_view text)
 {
 	if (text == "standby") {
-		return tub::circulation_mode::standby;
+		return tub::heat_mode::standby;
 	} else if (text == "ready") {
-		return tub::circulation_mode::ready;
+		return tub::heat_mode::ready;
 	} else {
-		throw invalid_argument();
+		throw invalid_argument("invalid heat mode");
 	}
 }
 
-tub::circulation_mode parse_boolean(string_view text)
+bool parse_boolean(string_view text)
 {
 	if (text == "on" || text == "1" || text == "true") {
 		return true;
@@ -38,44 +43,38 @@ tub::circulation_mode parse_boolean(string_view text)
 		return false;
 	}
 
-	throw invalid_argument();
+	throw invalid_argument("invalid boolean");
 }
 
 std::chrono::seconds parse_time(string_view text)
 {
 	int result;
-	if (from_chars(text.begin(), text.end(), &result).ec == std::errc::invalid_argument) {
-		throw invalid_argument();
+	if (from_chars(text.data(), text.data() + text.size(), result).ec == std::errc::invalid_argument) {
+		throw invalid_argument("invalid number");
 	}
-	return seconds(result);
+	return std::chrono::seconds(result);
 }
 
-std::chrono::seconds parse_float(string_view text)
+float parse_float(string_view text)
 {
-	float result;
-	if (from_chars(text.begin(), text.end(), &result).ec == std::errc::invalid_argument) {
-		throw invalid_argument();
-	}
-	return result;
+	// no from_chars for float?
+	return (float)atof(text.data());
 }
 
 void print_usage(const char* prog)
 {
-	frpintf("usage:");
-	fprintf("%s kill", prog);
-	fprintf("%s status", prog);
-	fprintf("%s set PROP VALUE", prog);
+	printf("usage: %s ( kill | status | set PROP VALUE )\n", prog);
 }
 
 int main(int argc, char* argv[])
 {
 	if (argc < 2) {
-		perror("not enough arguments");
+		printf("not enough arguments\n");
 		print_usage(argv[0]);
 		return EXIT_FAILURE;
 	}
 
-	auto client = tub::server::client();
+	auto client = tub::service::client();
 
 	string_view cmd(argv[1]);
 	if (cmd == "kill") {
@@ -83,10 +82,10 @@ int main(int argc, char* argv[])
 	} else if (cmd == "status") {
 		auto status = client.read_status();
 
-		fprintf("intake temp = %.2f", status.intake_temperature / 1000.0f);
-		fprintf("heater temp = %.2f", status.heater_temperature / 1000.0f);
-		fprintf("timeout = %is", status.time_remaining);
-		fprintf("flags = %c%c%c%c%c",
+		printf("intake temp = %.2f\n", status.intake_temperature / 1000.0f);
+		printf("heater temp = %.2f\n", status.heater_temperature / 1000.0f);
+		printf("timeout = %is\n", status.timeout_remaining);
+		printf("flags = %c%c%c%c%c\n",
 				status.flags & flow_switch ? 'F' : ' ',
 				status.flags & heater ? 'H' : ' ',
 				status.flags & jet_pumps ? 'J' : ' ',
@@ -95,7 +94,7 @@ int main(int argc, char* argv[])
 
 	} else if (cmd == "set") {
 		if (argc < 4) {
-			perror("not enough arguments");
+			printf("not enough arguments\n");
 			print_usage(argv[0]);
 			return EXIT_FAILURE;
 		}
@@ -106,15 +105,15 @@ int main(int argc, char* argv[])
 		if (field == "timeout") {
 			client.set_timeout(parse_time(value));
 		} else if (field == "standby_setpoint") {
-			client.set_circulation_mode(parse_float(value));
+			client.set_standby_setpoint(parse_float(value));
 		} else if (field == "ready_setpoint") {
-			client.set_circulation_mode(parse_float(value));
+			client.set_ready_setpoint(parse_float(value));
 		} else if (field == "circulation") {
 			client.set_circulation_mode(parse_circulation_mode(value));
 		} else if (field == "mode") {
 			client.set_heat_mode(parse_heat_mode(value));
 		} else if (field == "jets") {
-			client.set_jets(parse_boolean(value));
+			client.set_jet_mode(parse_boolean(value));
 		}
 	}
 }

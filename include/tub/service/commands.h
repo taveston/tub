@@ -70,6 +70,8 @@ namespace tub::service
 		std::uint32_t reserved = 0;
 		tub_status_data status;
 
+		service_response_message() = default;
+
 		service_response_message(service_result_code result)
 			: result(result)
 		{

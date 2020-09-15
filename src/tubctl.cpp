@@ -1,5 +1,5 @@
 #include "tub/hardware/unipi_device.h"
-#include "tub/logic_controller.h"
+#include "tub/controller/logic_controller.h"
 
 #include <chrono>
 #include <future>
@@ -102,16 +102,16 @@ void process_command(string_view command)
 	if (command == "q") {
 		quit = true;
 	} else if (command == "r") {
-		logic.change_heat_mode(heat_mode::ready);
+		logic.set_heat_mode(heat_mode::ready);
 		cout << "Enter ready mode\n";
 	} else if (command == "s") {
-		logic.change_heat_mode(heat_mode::standby);
+		logic.set_heat_mode(heat_mode::standby);
 		cout << "Enter standby mode\n";
 	} else if (command == "h") {
-		logic.change_circulation_mode(circulation_mode::fast);
+		logic.set_circulation_mode(circulation_mode::fast);
 		cout << "Circulation = high\n";
 	} else if (command == "l") {
-		logic.change_circulation_mode(circulation_mode::slow);
+		logic.set_circulation_mode(circulation_mode::slow);
 		cout << "Circulation = slow \n";
 	}
 }
