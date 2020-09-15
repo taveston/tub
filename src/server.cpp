@@ -73,6 +73,8 @@ void server::run()
 		worker.join();
 		throw;
 	}
+
+	lock.unlock();
 	worker.join();
 }
 
