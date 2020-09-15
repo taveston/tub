@@ -19,7 +19,7 @@ tub::service::client::client()
 	address.sun_family = AF_UNIX;
 
 	auto name = socket_name();
-	name.copy(address.sun_path, name.size(), sizeof(address.sun_path));
+	name.copy(address.sun_path, sizeof(address.sun_path));
 
 	if (connect(client_socket, reinterpret_cast<sockaddr*>(&address), sizeof(address)) < 0) {
 		throw runtime_error("connection error");
