@@ -32,6 +32,8 @@ server::server()
 	if (listen(listen_socket, 5) != 0) {
 		throw runtime_error("socket listen error");
 	}
+
+	atexit([]() { unlink(tub::service::socket_name()); });
 }
 
 server::~server()

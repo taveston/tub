@@ -1,42 +1,53 @@
 #include <unistd.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <sys/file.h>
 
 #include "tub/service/server.h"
 
-void delete_socket()
+void fork_and_exit()
 {
-	unlink(tub::service::socket_name());
+	auto pid = fork();
+
+	if (pid < 0) {
+		exit(EXIT_FAILURE);
+	}
+	
+	if (pid > 0) {
+		exit(EXIT_SUCCESS);
+	}
+}
+
+void daemon_setup()
+{
+	fork_and_exit();
+
+	if (setsid() < 0) {
+		printf("setsid failure\n");
+		exit(EXIT_FAILURE);
+	}
+
+	fork_and_exit();
+
+	umask(0);
+	chdir("/");
+
+	for (int x = sysconf(_SC_OPEN_MAX); x >= 0; x--) {
+		close(x);
+	}
 }
 
 int main()
 {
-	/*
-	auto pid = fork();
-	if (pid < 0) {
-		exit(EXIT_FAILURE);
-	} else if (pid > 0) {
-		exit(EXIT_SUCCESS);
+	daemon_setup();
+
+	try {
+		auto server = tub::service::server();
+		server.run();
+
+		return EXIT_SUCCESS;
 	}
-
-	if (setsid()) {
-		exit(EXIT_FAILURE);
+	catch (...) {
+		return EXIT_FAILURE;
 	}
-
-	if (chdir("/") < 0) {
-		exit(EXIT_FAILURE);
-	}
-
-	close(STDIN_FILENO);
-	close(STDOUT_FILENO);
-	close(STDERR_FILENO);
-	*/
-
-	umask(0);
-	atexit(&delete_socket);
-
-	auto server = tub::service::server();
-	server.run();
-
-	return EXIT_SUCCESS;
 }
