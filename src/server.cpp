@@ -151,7 +151,7 @@ void server::update_loop()
 	while (!quit) {
 		lock.unlock();
 		this_thread::sleep_until(next_iteration);
-		next_iteration = clock::now() + 100ms;
+		next_iteration = clock::now() + 200ms;
 		lock.lock();
 
 		logic.update();
