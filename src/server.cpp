@@ -64,7 +64,7 @@ service_response_message server::process_message(const service_command_message& 
 
 		case service_command::set_ready_setpoint:
 			syslog(LOG_INFO, "processing command: set_circulation_mode");
-			logic.set_ready_setpoint(message.value);
+			logic.set_ready_setpoint(message.value / 1000);
 			return service_response_message(service_result_code::ok);
 
 		case service_command::set_circulation_mode: {
