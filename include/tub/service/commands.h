@@ -48,16 +48,16 @@ namespace tub::service
 
 	struct tub_status_data {
 		// Temperature measured at the circulation pump inlet in millidegrees centigrade
-		std::int16_t intake_temperature;
+		std::int32_t intake_temperature;
 
 		// Temperature measured at the heater outlet in millidegrees centigrade
-		std::int16_t heater_temperature;
+		std::int32_t heater_temperature;
 
 		// The amount of time remaining in seconds before the tub devices switch off automatically.
 		// (This only effects manual activations, the pumps will continue to run for heating or
-		std::uint16_t timeout_remaining;
+		std::uint32_t timeout_remaining;
 
-		std::uint16_t flags;
+		std::uint32_t flags;
 	};
 
 	struct service_command_message {
@@ -67,7 +67,6 @@ namespace tub::service
 
 	struct service_response_message {
 		service_result_code result;
-		std::uint32_t reserved = 0;
 		tub_status_data status;
 
 		service_response_message() = default;

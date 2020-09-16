@@ -7,6 +7,8 @@
 #include <unistd.h>
 #include <sys/socket.h>
 #include <sys/un.h>
+#include <syslog.h>
+#include <errno.h>
 
 using namespace tub;
 using namespace tub::service;
@@ -29,72 +31,44 @@ server::server()
 		throw runtime_error("socket bind error");
 	}
 
-	if (listen(listen_socket, 5) != 0) {
+	if (::listen(listen_socket, 25) != 0) {
 		throw runtime_error("socket listen error");
 	}
 
-	atexit([]() { unlink(tub::service::socket_name()); });
+	atexit([]() { unlink(socket_name()); });
 }
 
 server::~server()
 {
+	relays.activate_heater(false);
+	relays.activate_circulation_pump(false);
+	relays.activate_high_speed(false);
+	relays.activate_jets(false);
+	relays.activate_lights(false);
+
 	close(listen_socket);
 	unlink(socket_name());
 }
 
-void server::run()
-{
-	auto worker = thread([this]() { update_loop(); });
-	auto lock = unique_lock(sync);
-	try {
-		while (!quit) {
-			lock.unlock();
-			auto client = accept(listen_socket, NULL, NULL);
-			if (client < 0) {
-				throw runtime_error("socket error");
-			}
-
-			try {
-				service_command_message message;
-				if (read(client, &message, sizeof(message)) == sizeof(message)) {
-					auto response = process_message(message);
-					write(client, &response, sizeof(response));
-				}
-			} catch (...) {
-				close(client);
-				throw;
-			}
-
-			lock.lock();
-		}
-	}
-	catch (...) {
-		lock.lock();
-		quit = true;
-		lock.unlock();
-		worker.join();
-		throw;
-	}
-
-	lock.unlock();
-	worker.join();
-}
-
 service_response_message server::process_message(const service_command_message& message)
 {
-	auto lock = lock_guard(sync);
-
 	switch (message.command) {
 		case service_command::kill_service:
+			syslog(LOG_INFO, "processing command: kill_service");
 			quit = true;
 			return service_response_message(service_result_code::ok);
 
 		case service_command::set_timeout:
 		case service_command::set_standby_setpoint:
-		case service_command::set_ready_setpoint:
 			return service_response_message(service_result_code::error);
 
+		case service_command::set_ready_setpoint:
+			syslog(LOG_INFO, "processing command: set_circulation_mode");
+			logic.set_ready_setpoint(message.value);
+			return service_response_message(service_result_code::ok);
+
 		case service_command::set_circulation_mode: {
+			syslog(LOG_INFO, "processing command: set_circulation_mode");
 			auto mode = static_cast<circulation_mode>(message.value);
 
 			if (mode != circulation_mode::off &&
@@ -109,6 +83,7 @@ service_response_message server::process_message(const service_command_message& 
 		}
 
 		case service_command::set_heat_mode: {
+			syslog(LOG_INFO, "processing command: set_heat_mode");
 			auto mode = static_cast<heat_mode>(message.value);
 			if (mode != heat_mode::standby && mode != heat_mode::ready) {
 				return service_response_message(service_result_code::bad_param);
@@ -119,14 +94,16 @@ service_response_message server::process_message(const service_command_message& 
 		}
 
 		case service_command::set_jet_mode:
+			syslog(LOG_INFO, "processing command: set_jet_mode");
 			logic.set_jets_active(message.value != 0);
 			return service_response_message(service_result_code::ok);
 
 		case service_command::read_status:
+			syslog(LOG_INFO, "processing command: read_status");
 			tub_status_data status;
-			status.intake_temperature = static_cast<int16_t>(sensors.temperature() * 1000);
+			status.intake_temperature = static_cast<int32_t>(sensors.temperature() * 1000);
 			status.heater_temperature = 0;
-			status.timeout_remaining = static_cast<uint16_t>(
+			status.timeout_remaining = static_cast<uint32_t>(
 				duration_cast<seconds>(logic.time_remaining().value_or(0s)).count());
 			status.flags =
 				(sensors.flow_detected() ? status_flags::flow_switch : 0) |
@@ -142,26 +119,75 @@ service_response_message server::process_message(const service_command_message& 
 	}
 }
 
-void server::update_loop()
+void server::run()
 {
-	using clock = chrono::high_resolution_clock;
+	auto listener = thread([this]() { listen(); });
+	try {
+		using clock = chrono::high_resolution_clock;
 
-	auto next_iteration = clock::now();
-	auto lock = unique_lock(sync);
-	while (!quit) {
-		lock.unlock();
-		this_thread::sleep_until(next_iteration);
-		next_iteration = clock::now() + 200ms;
-		lock.lock();
-
-		logic.update();
-		sensors.update();
-		unipi.sync();
+		auto next_iteration = clock::now();
+		auto lock = unique_lock(sync);
+		while (!quit) {
+			lock.unlock();
+			this_thread::sleep_until(next_iteration);
+			next_iteration = clock::now() + 200ms;
+			lock.lock();
+			update();
+		}
+	}
+	catch (...) {
+		auto guard = unique_lock(sync);
+		quit = true;
+		guard.unlock();
+		listener.join();
+		throw;
 	}
 
-	relays.activate_heater(false);
-	relays.activate_circulation_pump(false);
-	relays.activate_high_speed(false);
-	relays.activate_jets(false);
-	relays.activate_lights(false);
+	listener.join();
+
+	if (listener_fault) {
+		rethrow_exception(listener_fault);
+	}
+}
+
+void server::listen()
+{
+	try {
+		auto lock = unique_lock(sync);
+		while (!quit) {
+			lock.unlock();
+			auto client = accept(listen_socket, NULL, NULL);
+			if (client < 0) {
+				syslog(LOG_ERR, "failed to accept connection (errno = %i)", errno);
+				throw runtime_error("socket error");
+			}
+
+			try {
+				service_command_message message;
+				if (read(client, &message, sizeof(message)) == sizeof(message)) {
+					lock.lock();
+					auto response = process_message(message);
+					lock.unlock();
+					write(client, &response, sizeof(response));
+				}
+			} catch (...) {
+				close(client);
+				throw;
+			}
+			close(client);
+			lock.lock();
+		}
+	}
+	catch (...) {
+		auto guard = lock_guard(sync);
+		listener_fault = current_exception();
+		quit = true;
+	}
+}
+
+void server::update()
+{
+	logic.update();
+	sensors.update();
+	unipi.sync();
 }

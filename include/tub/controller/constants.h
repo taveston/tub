@@ -14,5 +14,5 @@ namespace tub
 	};
 
 	constexpr float minimum_temperature() { return 6; }
-	constexpr float maximum_temperature() { return 40; }
+	constexpr float maximum_temperature() { return 43; }
 }

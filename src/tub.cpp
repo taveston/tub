@@ -69,15 +69,16 @@ void print_usage(const char* prog)
 
 void print_status(const tub::service::tub_status_data& status)
 {
-	printf("intake = %.2f, ", status.intake_temperature / 1000.0f);
-	printf("heater = %.2f, ", status.heater_temperature / 1000.0f);
+	printf("temp = %.2f, ", status.intake_temperature / 1000.0f);
+	//printf("heater = %.2f, ", status.heater_temperature / 1000.0f);
 	printf("timeout = %is, ", status.timeout_remaining);
-	printf("flags = %c%c%c%c%c",
-		status.flags & heater ? 'h' : ' ',
-		status.flags & jet_pumps ? 'j' : ' ',
-		status.flags & circulation_pump ? 'c' : ' ',
-		status.flags & high_speed ? '+' : ' ',
-		status.flags & flow_switch ? 'f' : ' ');
+	printf("heater = %s, ", status.flags & heater ? "ON" : "off");
+	printf("flow = %s, ", status.flags & flow_switch ? "yes" : "NO");
+	printf("circulation = %s, ",
+		      !(status.flags & circulation_pump) ? "off" : 
+		      status.flags & high_speed ? "RAPID" : "SLOW");
+
+	printf("jets = %s", status.flags & jet_pumps ? "ON" : "off");
 }
 
 int main(int argc, char* argv[])
@@ -120,7 +121,7 @@ int main(int argc, char* argv[])
 			client.set_jet_mode(parse_boolean(value));
 		}
 	} else if (cmd == "watch") {
-		string blank(80, ' ');
+		string blank(88, ' ');
 		
 		while (true) {
 			printf("\r%s\r", blank.data());

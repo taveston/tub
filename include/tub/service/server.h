@@ -1,5 +1,6 @@
 #pragma once
 #include <mutex>
+#include <optional>
 #include "tub/hardware/unipi_device.h"
 #include "tub/controller/logic_controller.h"
 #include "tub/controller/relay_controller.h"
@@ -16,7 +17,8 @@ namespace tub::service
 		void run();
 
 	private:
-		void update_loop();
+		void listen();
+		void update();
 
 		service_response_message process_message(const service_command_message& message);
 
@@ -26,6 +28,7 @@ namespace tub::service
 		logic_controller logic = logic_controller(relays, sensors, unipi);
 		int listen_socket = 0;
 		std::mutex sync;
+		std::exception_ptr listener_fault; 
 		bool quit = false;
 	};
 };

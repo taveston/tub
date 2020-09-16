@@ -2,8 +2,13 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <sys/file.h>
+#include <syslog.h>
+#include <cxxabi.h>
+
+#include <stdexcept>
 
 #include "tub/service/server.h"
+
 
 void fork_and_exit()
 {
@@ -23,7 +28,6 @@ void daemon_setup()
 	fork_and_exit();
 
 	if (setsid() < 0) {
-		printf("setsid failure\n");
 		exit(EXIT_FAILURE);
 	}
 
@@ -41,13 +45,26 @@ int main()
 {
 	daemon_setup();
 
+	openlog("tubd", LOG_CONS | LOG_PID | LOG_NDELAY, LOG_DAEMON);
+	setlogmask(LOG_UPTO (LOG_NOTICE));
+	syslog(LOG_NOTICE, "daemon started");
+
 	try {
 		auto server = tub::service::server();
 		server.run();
 
+		syslog(LOG_NOTICE, "deamon exiting");
 		return EXIT_SUCCESS;
-	}
-	catch (...) {
+	} catch (std::exception& ex) {
+		syslog(
+			LOG_NOTICE, 
+			"terminating due to unhandled exception: %s (%s)", 
+			ex.what(), 
+			abi::__cxa_demangle(typeid(ex).name(), NULL, NULL, NULL));
+	
+		return EXIT_FAILURE;
+	} catch (...) {
+		syslog(LOG_NOTICE, "terminating due to unhandled exception: UNKNOWN");
 		return EXIT_FAILURE;
 	}
 }
