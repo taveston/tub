@@ -76,7 +76,9 @@ namespace tub
 		 *	Synchronise the current device state with the object. This should be called before
 		 *	observing inputs, and to commit changes to outputs.
 		 */
-		void sync();
+        void sync();
+		void sync_inputs();
+		void sync_outputs();
 
 	private:
 		void sync_digital_inputs();

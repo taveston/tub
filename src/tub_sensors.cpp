@@ -110,7 +110,7 @@ float tub_sensors::temperature() const
 	return ready() ? temp_value : 0.0f;
 }
 
-void tub_sensors::update()
+void tub_sensors::sample()
 {
 	flow_readings[sample_index % max_samples] = unipi->digital_input(0);
 	temp_readings[sample_index % max_samples] = unipi->analogue_input(0);

@@ -143,9 +143,19 @@ void unipi_device::configure_analogue_input(
 
 void unipi_device::sync()
 {
-	sync_digital_inputs();
-	sync_analogue_inputs();
-	sync_relays();
+    sync_inputs();
+    sync_outputs();
+}
+
+void unipi_device::sync_inputs()
+{
+    sync_digital_inputs();
+    sync_analogue_inputs();
+}
+
+void unipi_device::sync_outputs()
+{
+    sync_relays();
 }
 
 void unipi_device::sync_digital_inputs()

@@ -57,67 +57,51 @@ namespace {
 	};
 }
 
-client::client() = default;
-client::~client() = default;
-
-void client::kill_server()
+void client::shutdown_server()
 {
 	connection().send_message({
-		.command = service_command::kill_service
+        .command = service_command::shutdown
 	});
 }
 
-void client::set_timeout(std::chrono::seconds timeout)
+tub_config client::configuration()
 {
 	connection().send_message({
-		.command = service_command::set_timeout,
-		.value = static_cast<std::int32_t>(timeout.count())
-	});
+        .command = service_command::read,
+        .field = service_field::config
+	}).data.config;
 }
 
-void client::set_standby_setpoint(float degrees_celsius)
+tub_status client::status()
 {
 	connection().send_message({
-		.command = service_command::set_standby_setpoint,
-		.value = static_cast<std::int32_t>(degrees_celsius * 1000)
-	});
+        .command = service_command::read,
+        .field = service_field::status
+	}).data.status;
 }
 
-void client::set_ready_setpoint(float degrees_celsius)
+tub_control client::controls()
 {
 	connection().send_message({
-		.command = service_command::set_ready_setpoint,
-		.value = static_cast<std::int32_t>(degrees_celsius * 1000)
-	});
+        .command = service_command::read,
+        .field = service_field:controls:
+	}).data.controls;
 }
 
-void client::set_circulation_mode(circulation_mode mode)
+void client::configure(tub_config config)
 {
+    // TODO
 	connection().send_message({
-		.command = service_command::set_circulation_mode,
-		.value = static_cast<std::int32_t>(mode)
-	});
+        .command = service_command::write,
+        .field = service_field:config:
+	}).data.controls;
 }
 
-void client::set_heat_mode(heat_mode mode)
+void client::control(tub_controls controls)
 {
+    // TODO
 	connection().send_message({
-		.command = service_command::set_heat_mode,
-		.value = static_cast<std::int32_t>(mode)
-	});
-}
-
-void client::set_jet_mode(bool active)
-{
-	connection().send_message({
-		.command = service_command::set_jet_mode,
-		.value = active ? 1 : 0
-	});
-}
-
-tub_status_data client::read_status()
-{
-	return connection().send_message({
-		.command = service_command::read_status
-	}).status;
+        .command = service_command::write,
+        .field = service_field:controls:
+	}).data.controls;
 }

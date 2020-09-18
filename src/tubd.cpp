@@ -9,7 +9,6 @@
 
 #include "tub/service/server.h"
 
-
 void fork_and_exit()
 {
 	auto pid = fork();
@@ -17,7 +16,7 @@ void fork_and_exit()
 	if (pid < 0) {
 		exit(EXIT_FAILURE);
 	}
-	
+
 	if (pid > 0) {
 		exit(EXIT_SUCCESS);
 	}
