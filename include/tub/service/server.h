@@ -5,7 +5,7 @@
 #include "tub/controller/logic_controller.h"
 #include "tub/controller/relay_controller.h"
 #include "tub/controller/tub_sensors.h"
-#include "commands.h"
+#include "message.h"
 
 namespace tub::service
 {

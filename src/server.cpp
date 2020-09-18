@@ -59,26 +59,28 @@ service_response_message server::process_message(const service_command_message& 
             return { service_result_code::ok };
 
         case service_command::read:
-            switch (message.field) {
-                case service_field::config:
-                    return { logic.configuration(); };
+            switch (message.object) {
+                case service_object::config:
+                    return { logic.configuration() };
 
-                case service_field::status:
-                    return { logic.status(); };
+                case service_object::status:
+                    return { logic.status() };
 
-                case service_field:::controls
-                    return { logic.controls(); };
+		case service_object::controls:
+                    return { logic.controls() };
 
                 default:
                     return { service_result_code::bad_param };
             }
         case service_command::write:
-            switch (message.field) {
-                case service_field::config:
-                    return { logic.configure(message.data.config); };
+            switch (message.object) {
+                case service_object::config:
+			logic.configure(message.data.config);
+                    return { logic.configuration() };
 
-                case service_field:::controls
-                    return { logic.control(message.data.controls); };
+		case service_object::controls:
+			logic.control(message.data.controls);
+                    return { logic.controls() };
 
                 default:
                     return { service_result_code::bad_param };

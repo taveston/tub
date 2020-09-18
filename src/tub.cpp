@@ -1,15 +1,17 @@
 #include <unistd.h>
+#include <getopt.h>
+
+#include <charconv>
+#include <string_view>
+#include <thread>
+
 #include "tub/service/client.h"
 
-#include <thread>
-#include <chrono>
-
 using namespace std;
-using namespace std::chrono;
 using namespace tub;
 using namespace tub::service;
 
-void exit_failure(string_view message)
+[[noreturn]] void exit_failure(const char* message)
 {
     perror(message);
     exit(EXIT_FAILURE);
@@ -17,25 +19,11 @@ void exit_failure(string_view message)
 
 pair<string_view, string_view> split_object_path(string_view path) {
     auto index = path.find_first_of('.');
-    if (index == npos) {
+    if (index == string_view::npos) {
         return { path, "" };
     } else {
-        return { path.substr(0, index), path.substr(index + 1, npos) };
+        return { path.substr(0, index), path.substr(index + 1, string_view::npos) };
     }
-}
-
-service_object parse_object_name(string_view name)
-{
-    if (name == "config"sv)
-        return service_object::config;
-
-    if (name == "status"sv)
-        return service_object::status;
-
-    if (name == "controls"sv)
-        return service_object::controls;
-
-    exit_failure("invalid object");
 }
 
 const char* format_pump_speed(pump_speed speed)
@@ -49,6 +37,9 @@ const char* format_pump_speed(pump_speed speed)
 
         case pump_speed::rapid:
             return "rapid";
+
+		default:
+			exit_failure("invalid pump speed");
     }
 }
 
@@ -56,7 +47,7 @@ template <class Enum>
 void print_flags(Enum state, std::initializer_list<std::pair<Enum, const char*>> translations)
 {
     int count = 0;
-    for (auto [flag, text] = translations) {
+    for (auto [flag, text] : translations) {
         if (count++ != 0) printf(" | ");
         printf(text);
     }
@@ -64,86 +55,86 @@ void print_flags(Enum state, std::initializer_list<std::pair<Enum, const char*>>
 
 void print(device_state state) {
     print_flags(state, {
-        { device_state::flow_detected, "flow_detected" },
-        { device_state::heater, "heater" }
-        { device_state::jet_pumps, "jet_pumps" }
-        { device_state::flow_normal, "flow_normal" }
-        { device_state::flow_rapid, "flow_rapid" }
-        { device_state::under_temperature, "under_temperature" }
+        { flow_detected, "flow_detected" },
+        { heater, "heater" },
+        { jet_pumps, "jet_pumps" },
+        { flow_normal, "flow_normal" },
+        { flow_rapid, "flow_rapid" },
+        { under_temperature, "under_temperature" }
     });
 }
 
 void print(fault_state state) {
     print_flags(state, {
-        { fault_state::no_flow_fault, "no_flow_fault" },
-        { fault_state::flow_switch_fault, "flow_switch_fault" }
-        { fault_state::overheat_fault, "overheat_fault" }
-        { fault_state::heater_jam, "heater_jam" }
+        { no_flow_fault, "no_flow_fault" },
+        { flow_switch_fault, "flow_switch_fault" },
+        { overheat_fault, "overheat_fault" },
+        { heater_jam, "heater_jam" }
     });
 }
 
 void print(logic_state state) {
     print_flags(state, {
-        { logic_state::require_heat, "require_heat" },
-        { logic_state::require_normal_flow, "require_normal_flow" }
-        { logic_state::require_rapid_flow, "require_rapid_flow" }
-        { logic_state::require_jets, "require_jets" }
+        { require_heat, "require_heat" },
+        { require_normal_flow, "require_normal_flow" },
+        { require_rapid_flow, "require_rapid_flow" },
+        { require_jets, "require_jets" }
     });
 }
 
-template <class T, invocable<> F>
-int print_object(const T& object, string_view selector, initializer_list<pair<F>> formatters)
+template <class T>
+int print_object(const T& object, string_view selector, initializer_list<pair<const char*, void(*)(const T&)>> formatters)
 {
     int lines = 0;
     for (auto& [field, format] : formatters) {
-        if (selector == ""sv || selector == field) {
-            printf("%s = ");
-            format();
-            printf("\x1b0K\n");
+        if (selector.empty() || selector == field) {
+            printf("%s = ", field);
+            format(object);
+            printf("\x1b[0K\n");
             ++lines;
         }
     }
     return lines;
 }
 
-int print_object(const tub_config& config, string_view field)
+int print_config(const tub_config& config, string_view field)
 {
     return print_object(config, field, {
-        { "control_timeout", [&](){ printf("%is", config.control_timeout); } },
-        { "current_setpoint", [&](){ printf("%i", config.current_setpoint); }  }
-        { "setpoint_config", [&](){
-            for (auto i = 0; i < config.setpoint_config.count; ++i) {
+        { "control_timeout", [](auto config){ printf("%is", config.control_timeout); } },
+        { "current_setpoint", [](auto config){ printf("%i", config.current_setpoint); }  },
+        { "setpoints", [](auto config){
+            for (auto i = 0; i < config.setpoints.count; ++i) {
                 if (i != 0) {
-                    printf(",%f", config.setpoint_config.entries[i]);
+                    printf(",%f", config.setpoints.entries[i]);
                 } else {
-                    printf("%f", config.setpoint_config.entries[i]);
+                    printf("%f", config.setpoints.entries[i]);
                 }
             }
-        } }
-        { "filtration_schedule", [&](){ printf("?"); } }
-        { "control_timeout", [&](){ printf("%is", config.control_timeout); } }
-    };
+        } },
+        { "filtration_schedule", [](auto config){ printf("?"); } },
+        { "control_timeout", [](auto config){ printf("%is", config.control_timeout); } }
+	});
 }
 
-int print_object(const tub_controls& object, string_view field)
+int print_controls(const tub_controls& object, string_view field)
 {
     return print_object(object, field, {
-        { "flow", [&](){ printf("%s", format_pump_speed(config.flow)); } },
-        { "jets", [&](){ printf("%s", format_pump_speed(config.jets)); }  }
+        { "flow", [](auto obj){ printf("%s", format_pump_speed(obj.flow)); } },
+        { "jets", [](auto obj){ printf("%s", format_pump_speed(obj.jets)); }  }
     });
 }
 
-int print_object(const tub_status& object, string_view field)
+int print_status(const tub_status& object, string_view field)
 {
     return print_object(object, field, {
-        { "intake_temperature", [&](){ printf("%f", object.intake_temperature); } },
-        { "heater_temperature", [&](){ printf("%f", object.heater_temperature); } },
-        { "pump_timeout", [&](){ printf("%is", object.pump_timeout); } },
-        { "since_flow_started", [&](){ printf("%is", object.since_flow_started); } },
-        { "since_flow_stopped", [&](){ printf("%f", object.since_flow_stopped); } },
-        { "device", [&](){ printf("%s", format(object.device)); } },
-        { "faults", [&](){ printf("%f", format(object.faults)); } },
-        { "logic", [&](){ printf("%i", format(object.logic)); } },
+        { "intake_temperature", [](auto obj){ printf("%f", obj.intake_temperature); } },
+        { "heater_temperature", [](auto obj){ printf("%f", obj.heater_temperature); } },
+        { "pump_timeout", [](auto obj){ printf("%is", obj.pump_timeout); } },
+        { "since_flow_started", [](auto obj){ printf("%is", obj.since_flow_started); } },
+        { "since_flow_stopped", [](auto obj){ printf("%i", obj.since_flow_stopped); } },
+        { "device", [](auto obj){ print(obj.device); } },
+        { "faults", [](auto obj){ print(obj.faults); } },
+        { "logic", [](auto obj){ print(obj.logic); } },
     });
 }
 
@@ -153,18 +144,21 @@ int command_get(string_view path, bool watch)
     int backtrack = 0;
     do {
         if (backtrack != 0) {
-            printf("\x1b[%iF");
+            printf("\x1b[%iF", backtrack);
             backtrack = 0;
         }
 
-        auto client = service_client();
-        if (object == "config"sv || object = ""sv) {
-            backtrack += print_object(client.config(), field);
-        } else if (object == "status"sv || object = ""sv) {
-            backtrack += print_object(client.status(), field);
-        } else if (object == "controls"sv || object = ""sv) {
-            backtrack += print_object(client.controls(), field);
-        } else {
+        auto service_client = client();
+        if (path == "config"sv || path.empty()) {
+            backtrack += print_config(service_client.configuration(), field);
+        }
+		else if (path == "status"sv || path.empty()) {
+            backtrack += print_status(service_client.status(), field);
+		}
+		else if (path == "controls"sv || path.empty()) {
+            backtrack += print_controls(service_client.controls(), field);
+        }
+		else {
             exit_failure("invalid object for get");
         }
 
@@ -177,11 +171,74 @@ int command_get(string_view path, bool watch)
     return EXIT_SUCCESS;
 }
 
+pump_speed parse_pump_speed(string_view value)
+{
+	if (value == "off"sv) {
+		return pump_speed::off;
+	}
+
+	if (value == "normal"sv) {
+		return pump_speed::normal;
+	}
+
+	if (value == "rapid"sv) {
+		return pump_speed::rapid;
+	}
+
+	exit_failure("invalid pump speed");
+}
+
+int parse_int(string_view value)
+{
+	int parsed = 0;
+	auto result = from_chars(value.data(), value.data() + value.size(), parsed);
+	if (result.ec == errc::invalid_argument) {
+		exit_failure("invalid integer");
+	}
+	return parsed;
+}
+
+float parse_float(string_view value)
+{
+	constexpr size_t buffer_length = 1024;
+	char buffer[buffer_length];
+	buffer[value.copy(buffer, buffer_length - 1)] = '\0';
+
+	char* end;
+	float result = strtof(buffer, &end);
+	if (buffer == end) {
+		exit_failure("invalid number");
+	}
+	return result;
+}
+
+setpoint_config parse_setpoints(string_view value)
+{
+	setpoint_config setpoints;
+
+	size_t next;
+	do {
+		if (setpoints.count >= setpoint_config::max_count) {
+			exit_failure("invalid field");
+		}
+
+		next = value.find_first_of(",");
+		setpoints.entries[setpoints.count++] = parse_float(value.substr(0, next));
+
+		if (next != string_view::npos) {
+			value.remove_prefix(next + 1);
+		}
+	}
+	while (next != string_view::npos);
+
+	return setpoints;
+}
+
 tub_controls set_field(tub_controls object, string_view field, string_view value) {
     if (field == "flow"sv) {
-        object.flow = parse_jet_speed(value);
+        object.flow = parse_pump_speed(value);
     } else if (field == "jets"sv) {
-        object.jets = parse_jet_speed(value);
+        object.jets = parse_pump_speed(value);
     } else {
         exit_failure("invalid field");
     }
@@ -193,22 +250,8 @@ tub_config set_field(tub_config object, string_view field, string_view value) {
         object.control_timeout = parse_int(value);
     } else if (field == "current_setpoint"sv) {
         object.current_setpoint = parse_int(value);
-    } else if (field == "setpoint_config"sv) {
-        int index = 0;
-        do {
-            if (index >= setpoint_config::max_entries()) {
-                exit_failure("invalid field");
-            }
-
-            int next = value.find_first_of(",");
-            object.setpoint_config.entries[index++] = parse_int(value.substr(0, next));
-
-            if (next != npos) {
-                value.remove_prefix(next + 1);
-            }
-        }
-        while (next != npos);
-        object.setpoint_config.count = index;
+    } else if (field == "setpoints"sv) {
+        object.setpoints = parse_setpoints(value);
     } else if (field == "filtration_schedule"sv) {
         exit_failure("unsupported");
     } else if (field == "control_timeout"sv) {
@@ -223,13 +266,13 @@ int command_set(string_view path, string_view value)
 {
     auto [object, field] = split_object_path(path);
 
-    auto client = service_client();
+    auto service_client = client();
     if (object == "config"sv) {
-        auto updated = set_field(client.config(), field, value);
-        client.config(updated);
+        auto updated = set_field(service_client.configuration(), field, value);
+        service_client.configure(updated);
     } else if (object == "controls"sv) {
-        auto updated = set_field(client.controls(), field, value);
-        client.control(updated);
+        auto updated = set_field(service_client.controls(), field, value);
+        service_client.control(updated);
     } else {
         exit_failure("invalid object for set");
     }
@@ -239,8 +282,8 @@ int command_set(string_view path, string_view value)
 
 int command_shutdown()
 {
-    client service_client();
-    client.shutdown_server();
+    client service_client;
+    service_client.shutdown_server();
     return EXIT_SUCCESS;
 }
 
@@ -248,10 +291,10 @@ void print_usage(const char* prog)
 {
     printf(
         "usage:\n"
-        "%1$s --shutdown"
-        "%1$s [ { --watch | -w } ] --get <object>[.<key>] "
-        "%1$s --set <object>.<key> <value>"
-
+        "  %1$s --shutdown\n"
+        "  %1$s [ { --watch | -w } ] --get <object>[.<key>]\n"
+        "  %1$s --set <object>.<key> <value>\n"
+	"\n"
         "<object>.<key> must be one of the following values:\n"
         "\n"
         " CONFIG\n"
@@ -259,10 +302,10 @@ void print_usage(const char* prog)
         "  config.setpoints = <number_array>\n"
         "  config.current_setpoint = <integer>\n"
         "  config.filtration_schedule = \n"
-        "\n",
+        "\n"
         " CONTROLS\n"
         "  controls.flow = ( off | normal | rapid )\n"
-        "  controls.jets = ( off | normal | rapid )\n",
+        "  controls.jets = ( off | normal | rapid )\n"
         "\n"
         " STATUS\n"
         "  status.intake_temperature\n"
@@ -279,7 +322,8 @@ void print_usage(const char* prog)
         "Examples:\n"
         "  %1$s --set config.setpoints 7,38\n"
         "  %1$s --set config.current_setpoint 0\n"
-        "  %1$s --get status --watch\n",
+        "  %1$s --get status --watch\n"
+	"\n",
         prog
     );
 }
@@ -287,11 +331,11 @@ void print_usage(const char* prog)
 int main(int argc, char* argv[])
 {
     option options[] = {
-        { .name = "set", .has_arg = false, .flag = NULL, val = 's'  },
-        { .name = "get", .has_arg = false, .flag = NULL, val = 'g' },
-        { .name = "shutdown", .has_arg = false, .flag = NULL, val = 'k'  },
-        { .name = "watch", .has_arg = false, .flag = NULL, val = 'w'  },
-        { .name = "help", .has_arg = false, .flag = NULL, val = 'h'  },
+        { .name = "set", .has_arg = false, .flag = NULL, .val = 's'  },
+        { .name = "get", .has_arg = false, .flag = NULL, .val = 'g' },
+        { .name = "shutdown", .has_arg = false, .flag = NULL, .val = 'k'  },
+        { .name = "watch", .has_arg = false, .flag = NULL, .val = 'w'  },
+        { .name = "help", .has_arg = false, .flag = NULL, .val = 'h'  },
     };
 
     bool shutdown = false;
@@ -299,7 +343,8 @@ int main(int argc, char* argv[])
     bool set_mode = false;
     bool watch = false;
 
-    while ((auto option = getopt_long(argc, argv, "sgkh", options, NULL)) != -1) {
+	int option;
+    while ((option = getopt_long(argc, argv, "sgkh", options, NULL)) != -1) {
         switch (option) {
             case 's':
                 shutdown = true;
@@ -319,18 +364,18 @@ int main(int argc, char* argv[])
 
             case 'h':
             case '?':
-                print_usage();
+                print_usage(argv[0]);
                 return EXIT_SUCCESS;
         }
     }
 
-    auto get_param = [](int index){
+    auto get_param = [argc, argv](int index){
         if (index + optind >= argc) {
             perror("missing parameter\n");
             exit(EXIT_FAILURE);
         }
 
-        return string_view(argc[index + optind]);
+        return string_view(argv[index + optind]);
     };
 
     if (shutdown) {

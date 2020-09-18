@@ -1,7 +1,6 @@
 #pragma once
 #include <chrono>
-#include "tub/controller/constants.h"
-#include "commands.h"
+#include "tub/controller/state.h"
 
 namespace tub::service
 {
@@ -13,7 +12,7 @@ namespace tub::service
 
         tub_status status();
 
-        tub_control controls();
+        tub_controls controls();
 
         void configure(tub_config config);
 

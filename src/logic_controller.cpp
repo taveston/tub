@@ -1,6 +1,7 @@
 #include "tub/controller/logic_controller.h"
 
 using namespace std;
+using namespace std::chrono;
 using namespace tub;
 
 namespace {
@@ -8,7 +9,7 @@ namespace {
 
     clock::duration until_shut_off(const tub_status& state, clock::time_point now) noexcept
     {
-        auto timeout = seconds(state.control_timeout) - now;
+        auto timeout = seconds(state.pump_timeout) - now.time_since_epoch();
         if (timeout < 0s) {
             return 0s;
         } else {
@@ -18,123 +19,122 @@ namespace {
 
     clock::duration since_flow_start(const tub_status& state, clock::time_point now) noexcept
     {
-        return now - seconds(state.since_flow_started);
+        return clock::duration(now.time_since_epoch() - seconds(state.since_flow_started));
     }
 
     clock::duration since_flow_stop(const tub_status& state, clock::time_point now) noexcept
     {
-        return now - seconds(state.since_flow_stopped);
+        return clock::duration(now.time_since_epoch() - seconds(state.since_flow_started));
     }
 
-    float logic_controller::current_setpoint(const tub_config& config) noexcept
+    float current_setpoint(const tub_config& config) noexcept
     {
-        return config_.setpoints[config_.current_setpoint];
+        return config.setpoints.entries[config.current_setpoint];
     }
 
-    bool logic_controller::heat_available(const tub_status& state) noexcept
+    bool heat_available(const tub_status& state) noexcept
     {
-        if (state.fault & (fault_state::overheat_fault | fault_state::heater_jam)) {
+        if (state.faults & (overheat_fault | heater_jam)) {
             return false;
         }
 
-        if (state.device & device_state::flow_detected) {
+        if (state.device & flow_detected) {
             return true;
         }
 
         return false;
     }
 
-    fault_state logic_controller::update_faults(const tub_status& state) noexcept
+    fault_state update_faults(const tub_status& state) noexcept
     {
-        // perhaps these should be cleared manually?
-        auto faults = fault_state::none;
+        fault_state faults;
+		auto now = clock::now();
 
-        if ((state.device & device_state::flow_pump) && !(state.device & device_state::flow_detected)) {
-            if (since_flow_start(state) > flow_switch_close_delay()) {
-                faults |= fault_state::no_flow_fault;
+        if ((state.device & flow_pump) && !(state.device & flow_detected)) {
+            if (since_flow_start(state, now) > seconds(flow_switch_close_delay())) {
+                faults |= no_flow_fault;
             }
         }
 
-        if (!(state.device & device_state::flow_pump) && (state.device & device_state::flow_detected)) {
-            auto cut_off_duration = clock::now() - _pump_cut_off_time;
-            if (since_flow_stop(state) > flow_switch_open_delay()) {
-                faults |= fault_state::flow_switch_fault;
-            }
+        if (!(state.device & flow_pump) && (state.device & flow_detected) &&
+					since_flow_stop(state, now) > seconds(flow_switch_open_delay())) {
+			faults |= flow_switch_fault;
         }
 
         if (state.heater_temperature > overheat_temperature()) {
-            faults |= fault_state::overheat_fault;
+            faults |= overheat_fault;
         }
 
         if (state.heater_temperature > critical_temperature()) {
-            faults |= fault_state::heater_jam;
+            faults |= heater_jam;
         }
 
-        return state;
+        return faults;
     }
 
-    logic_state logic_controller::update_logic(const tub_status& state) noexcept
+    logic_state update_logic(const tub_status& state, const tub_controls& controls) noexcept
     {
-        state.logic = logic_state::none;
+		logic_state logic;
 
-        if ((state.device & device_state::under_temperature) & heat_available(state)) {
-            state.logic |= logic_state::require_heat;
+        if ((state.device & under_temperature) && heat_available(state)) {
+            logic |= require_heat;
         }
 
-        if (state.device & device_state::under_temperature) {
-            state.logic |= logic_state::require_low_flow;
+        if (state.device & under_temperature) {
+            logic |= require_normal_flow;
         }
 
-        if (_controls.circulation == pump_speed::normal) {
-            state.logic |= logic_state::require_low_flow;
+        if (controls.flow == pump_speed::normal) {
+            logic |= require_normal_flow;
         }
 
-        if (_controls.circulation == pump_speed::rapid) {
-            state.logic |= logic_state::require_high_flow;
+        if (controls.flow == pump_speed::rapid) {
+            logic |= require_rapid_flow;
         }
 
-        if (_controls.jets != pump_speed::off) {
-            state.logic |= logic_state::require_jets;
+        if (controls.jets != pump_speed::off) {
+            logic |= require_jets;
         }
 
-        return state;
+        return logic;
     }
 
-    tub_status logic_controller::update_status(
+    tub_status update_status(
             tub_status state,
             const tub_config& config,
+			const tub_controls& controls,
             const tub_sensors& sensors,
-            const relay_contrller& relays) noexcept
+            const relay_controller& relays) noexcept
     {
-        state.intake_temperature = sensors->temperature();
+        state.intake_temperature = sensors.temperature();
         state.heater_temperature = 0;
-        state.device_state = device_state::none;
+        state.device = device_state();
 
-        if (sensors.has_flow()) {
-            state.device_state |= device_state::flow_detected;
+        if (sensors.flow_detected()) {
+            state.device |= flow_detected;
         }
         if (relays.heater_active()) {
-            state.device_state |= device_state::heater;
+            state.device |= heater;
         }
 
         if (relays.circulation_active()) {
             if (relays.high_speed_active()) {
-                state.device_state |= device_state::flow_rapid;
+                state.device |= flow_rapid;
             } else {
-                state.device_state |= device_state::flow_normal;
+                state.device |= flow_normal;
             }
         }
 
         if (relays.jets_active()) {
-            state.device_state |= device_state::jet_pumps;
+            state.device |= jet_pumps;
         }
 
         if (sensors.ready() && sensors.temperature() < current_setpoint(config)) {
-            state.device_state |= device_state::under_temperature;
+            state.device |= under_temperature;
         }
 
         state.faults = update_faults(state);
-        state.logic = update_logic(state);
+        state.logic = update_logic(state, controls);
 
         return state;
     }
@@ -143,70 +143,70 @@ namespace {
 logic_controller::logic_controller(relay_controller& relays, tub_sensors& sensors) :
 	_relays(&relays),
 	_sensors(&sensors),
-	_status_change([](const char*) {})
+	_status_change([](auto) {})
 {
 }
 
-tub_configuration logic_controller::configuration() const noexcept
+tub_config logic_controller::configuration() const noexcept
 {
-    return _controls;
+    return _config;
 }
 
 tub_status logic_controller::status() const noexcept
 {
     auto now = clock::now();
     auto state = status();
-    state.control_timeout = seconds(until_shut_off(state, now));
-    state.since_flow_started = seconds(since_flow_start(state, now));
-    state.since_flow_stopped = seconds(since_flow_stop(state, now));
+    state.pump_timeout = duration_cast<seconds>(until_shut_off(state, now)).count();
+    state.since_flow_started = duration_cast<seconds>(since_flow_start(state, now)).count();
+    state.since_flow_stopped = duration_cast<seconds>(since_flow_stop(state, now)).count();
     return state;
 }
 
-tub_control logic_controller::controls() const noexcept
+tub_controls logic_controller::controls() const noexcept
 {
-    return _config;
+    return _controls;
 }
 
-void logic_controller::configure(tub_configuration config) noexcept
+void logic_controller::configure(tub_config config) noexcept
 {
-    config.control_timeout = clamp(seconds(config.control_timeout), 60s, 6h).count();
+    config.control_timeout = clamp<seconds>(seconds(config.control_timeout), 60s, 6h).count();
 
     config.setpoints.count = min(
-        setpoint_config::max_entries(),
+        setpoint_config::max_count,
         config.setpoints.count
     );
-    config.setpoints.current_setpoint = min(
-        config.setpoints.current_setpoint,
+    config.current_setpoint = min(
+        config.current_setpoint,
         config.setpoints.count - 1
     );
 
-    for (auto& setpoint : config.setpoints) {
+    for (auto& setpoint : config.setpoints.entries) {
         setpoint = clamp(setpoint, minimum_temperature(), maximum_temperature());
     }
 
     config.filtration_schedule.count = min(
-        filtration_config::max_entries(),
+        filtration_config::max_count,
         config.filtration_schedule.count
     );
 
-    for (auto& entry : filtration_schedule.entries) {
+    for (auto& entry : config.filtration_schedule.entries) {
         entry.start_time = max(entry.start_time, 0);
         entry.duration = max(entry.start_time, 0);
     }
 
     // TODO: write to EEPROM
-    config_ = config;
+    _config = config;
 }
 
 void logic_controller::control(tub_controls controls) noexcept
 {
-    if (_controls.circulation == pump_sped::off && controls.circulation != pump_speed::off) {
-        status_change(notification_type::pump_activation);
+    if (_controls.flow == pump_speed::off && controls.flow != pump_speed::off) {
+        notify(notification_type::pump_activation);
         reset_timeout();
     }
 
     if (_controls.jets == pump_speed::off && controls.jets != pump_speed::off) {
-        status_change(notification_type::jet_activation);
+        notify(notification_type::jet_activation);
         reset_timeout();
     }
 
@@ -214,28 +214,28 @@ void logic_controller::control(tub_controls controls) noexcept
         clear_timeout();
     }
 
-    controls_ = controls;
+    _controls = controls;
 }
 
 void logic_controller::subscribe(status_callback cb) noexcept
 {
-	status_change = move(cb);
+	_status_change = move(cb);
 }
 
 void logic_controller::update()
 {
-    sensors->sample();
+    _sensors->sample();
     check_timeout();
-    commit_update(update_status(status_, config_, *sensors_, *relays_));
-    set_relays();
+    commit_update(update_status(_status, _config, _controls, *_sensors, *_relays));
+    set_outputs();
 }
 
 void logic_controller::set_outputs()
 {
-	relays->activate_circulation_pump(state.logic & logics_state::require_flow);
-    relays->high_speed(state.logic & logics_state::require_high_flow);
-	relays->activate_heater(state.logic & logics_state::require_heat);
-	relays->activate_jets(state.logic & logics_state::require_jets);
+	_relays->activate_circulation_pump(_status.logic & require_flow);
+    _relays->activate_high_speed(_status.logic & require_rapid_flow);
+	_relays->activate_heater(_status.logic & require_heat);
+	_relays->activate_jets(_status.logic & require_jets);
 }
 
 void logic_controller::commit_update(tub_status new_state)
@@ -245,29 +245,29 @@ void logic_controller::commit_update(tub_status new_state)
     auto new_device_flags = ~old_state.device & new_state.device;
     auto cleared_device_flags = old_state.device & ~new_state.device;
 
-    if (new_device_flags & device_state::under_temperature) {
-        notify(notification_type:heat_requested);
+    if (new_device_flags & under_temperature) {
+        notify(notification_type::heat_requested);
     }
 
-    if (cleared_device_flags & device_state::under_temperature) {
+    if (cleared_device_flags & under_temperature) {
         notify(notification_type::ready);
     }
 
     auto new_logic_flags = ~old_state.device & new_state.device;
-    if (new_logic_flags & logic_state::heat_required) {
+    if (new_logic_flags & require_heat) {
         notify(notification_type::heat_supplied);
     }
 
-    if (~previous.faults & current.faults) {
+    if (~old_state.faults & new_state.faults) {
         notify(notification_type::fault);
     }
 
-    if (new_device_flags & device_state::flow_pump) {
-        new_state.since_flow_started = clock::now();
+    if (new_device_flags & flow_pump) {
+        new_state.since_flow_started = duration_cast<seconds>(clock::now().time_since_epoch()).count();
     }
 
-    if (cleared_device_flags & device_state::flow_pump) {
-        new_state.since_flow_stopped = clock::now();
+    if (cleared_device_flags & flow_pump) {
+        new_state.since_flow_stopped = duration_cast<seconds>(clock::now().time_since_epoch()).count();
     }
 
     _status = new_state;
@@ -275,10 +275,10 @@ void logic_controller::commit_update(tub_status new_state)
 
 void logic_controller::check_timeout() {
     // Reset controls when timeout elapses.
-	if (controls() != default_controls() && until_shut_off(_state) == 0s) {
-		status_change(notification_type::timeout);
+	if (controls() != default_controls() && until_shut_off(_status, clock::now()) == 0s) {
+		notify(notification_type::timeout);
         control({
-            .circulation = pump_speed::off,
+            .flow = pump_speed::off,
             .jets = pump_speed::off
         });
 	}
@@ -286,16 +286,18 @@ void logic_controller::check_timeout() {
 
 void logic_controller::clear_timeout() noexcept
 {
-    _status.control_timeout = 0;
+    _status.pump_timeout = 0;
 }
 
 void logic_controller::reset_timeout() noexcept
 {
-    _status.control_timeout =
-        duration_cast<seconds>(clock::now() + seconds(configuration().control_timeout)).count();
+    _status.pump_timeout = duration_cast<seconds>(
+			clock::now().time_since_epoch() + 
+			seconds(_config.control_timeout)
+		).count();
 }
 
-void logic_controller::notify(notification_type status)
+void logic_controller::notify(notification_type status) const
 {
     _status_change(status);
 }

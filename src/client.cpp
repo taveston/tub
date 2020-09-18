@@ -1,4 +1,5 @@
 #include "tub/service/client.h"
+#include "tub/service/message.h"
 
 #include <unistd.h>
 #include <sys/socket.h>
@@ -9,6 +10,7 @@
 #include <errno.h>
 
 using namespace std;
+using namespace tub;
 using namespace tub::service;
 
 namespace {
@@ -66,42 +68,40 @@ void client::shutdown_server()
 
 tub_config client::configuration()
 {
-	connection().send_message({
+	return connection().send_message({
         .command = service_command::read,
-        .field = service_field::config
+        .object = service_object::config
 	}).data.config;
 }
 
 tub_status client::status()
 {
-	connection().send_message({
+	return connection().send_message({
         .command = service_command::read,
-        .field = service_field::status
+        .object = service_object::status
 	}).data.status;
 }
 
-tub_control client::controls()
+tub_controls client::controls()
 {
-	connection().send_message({
+	return connection().send_message({
         .command = service_command::read,
-        .field = service_field:controls:
+        .object = service_object::controls
 	}).data.controls;
 }
 
 void client::configure(tub_config config)
 {
-    // TODO
 	connection().send_message({
         .command = service_command::write,
-        .field = service_field:config:
+        .object = service_object::config
 	}).data.controls;
 }
 
 void client::control(tub_controls controls)
 {
-    // TODO
 	connection().send_message({
         .command = service_command::write,
-        .field = service_field:controls:
+        .object = service_object::controls
 	}).data.controls;
 }

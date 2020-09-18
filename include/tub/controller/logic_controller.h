@@ -3,7 +3,7 @@
 #include <functional>
 #include <optional>
 
-#include "constants.h"
+#include "state.h"
 #include "relay_controller.h"
 #include "tub_sensors.h"
 
@@ -11,7 +11,7 @@ namespace tub
 {
 	class logic_controller {
 	public:
-		using status_callback = std::function<void(status_code)>;
+		using status_callback = std::function<void(notification_type)>;
 
 		logic_controller(relay_controller& relays, tub_sensors& sensors);
 
@@ -19,7 +19,7 @@ namespace tub
 
         tub_status status() const noexcept;
 
-        tub_control controls() const noexcept;
+        tub_controls controls() const noexcept;
 
         // Modify the permanent configuration settings.
         void configure(tub_config config) noexcept;
@@ -39,11 +39,11 @@ namespace tub
         void set_outputs();
 		void reset_timeout() noexcept;
 		void clear_timeout() noexcept;
-        void check_timeout() noexcept;
+        void check_timeout();
 
 		relay_controller* _relays;
 		tub_sensors* _sensors;
-        tub_control _controls;
+        tub_controls _controls;
         tub_status _status;
         tub_config _config;
 		status_callback _status_change;

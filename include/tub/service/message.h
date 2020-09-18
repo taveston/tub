@@ -2,6 +2,10 @@
 
 namespace tub::service
 {
+	constexpr const char* socket_name() {
+		return "/run/tub.socket";
+	}
+
     enum class service_result_code : int {
         bad_param = -2,
         error = -1,
@@ -26,7 +30,8 @@ namespace tub::service
         union {
             tub_config config;
             tub_controls controls;
-        } data;
+	    int value;
+        } data = {};
     };
 
 	struct service_response_message {
@@ -35,18 +40,18 @@ namespace tub::service
             tub_status status;
             tub_config config;
             tub_controls controls;
-        } data;
+        } data = { };
 
-        explicit service_response_message(service_result_code result)
+        service_response_message(service_result_code result = service_result_code::ok)
             : result(result) { }
 
-        explicit service_response_message(tub_status status)
-            : result(service_result_code::ok), status(status) { }
+        service_response_message(tub_status status)
+            : result(service_result_code::ok), data{ .status = status } { }
 
-        explicit service_response_message(tub_config config)
-            : result(service_result_code::ok), config(config) { }
+        service_response_message(tub_config config)
+            : result(service_result_code::ok), data{.config = config} { }
 
-        explicit service_response_message(tub_controls controls)
-            : result(service_result_code::ok), controls(controls) { }
+        service_response_message(tub_controls controls)
+            : result(service_result_code::ok), data{.controls = controls} { }
     };
 }
