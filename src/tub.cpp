@@ -107,14 +107,13 @@ int print_config(const tub_config& config, string_view field)
         { "setpoints", [](auto config){
             for (auto i = 0; i < config.setpoints.count; ++i) {
                 if (i != 0) {
-                    printf(",%f", config.setpoints.entries[i]);
+                    printf(",%.2f", config.setpoints.entries[i]);
                 } else {
-                    printf("%f", config.setpoints.entries[i]);
+                    printf("%.2f", config.setpoints.entries[i]);
                 }
             }
         } },
         { "filtration_schedule", [](auto config){ printf("?"); } },
-        { "control_timeout", [](auto config){ printf("%is", config.control_timeout); } }
 	});
 }
 
@@ -129,17 +128,18 @@ int print_controls(const tub_controls& object, string_view field)
 int print_status(const tub_status& object, string_view field)
 {
     return print_object(object, field, {
-        { "intake_temperature", [](auto obj){ printf("%f", obj.intake_temperature); } },
-        { "heater_temperature", [](auto obj){ printf("%f", obj.heater_temperature); } },
-        { "temp_sensor_voltage", [](auto obj){ printf("%f", obj.temp_sensor_voltage); } },
-        { "overheat_sensor_voltage", [](auto obj){ printf("%f", obj.overheat_sensor_voltage); } },
+        { "intake_temperature", [](auto obj){ printf("%.2f", obj.intake_temperature); } },
+        { "heater_temperature", [](auto obj){ printf("%.2f", obj.heater_temperature); } },
+        { "temp_sensor_voltage", [](auto obj){ printf("%.2f", obj.temp_sensor_voltage); } },
+        { "overheat_sensor_voltage", [](auto obj){ printf("%.2f", obj.overheat_sensor_voltage); } },
+        { "current_setpoint", [](auto obj){ printf("%.2f", obj.current_setpoint); } },
         { "pump_timeout", [](auto obj){ printf("%is", obj.pump_timeout); } },
         { "since_flow_started", [](auto obj){ printf("%is", obj.since_flow_started); } },
         { "since_flow_stopped", [](auto obj){ printf("%i", obj.since_flow_stopped); } },
+        { "sensors_ready", [](auto obj){ printf("%s", obj.sensors_ready ? "true" : "false"); } },
         { "device", [](auto obj){ print(obj.device); } },
         { "faults", [](auto obj){ print(obj.faults); } },
         { "logic", [](auto obj){ print(obj.logic); } },
-        { "sensors_ready", [](auto obj){ printf("%s", obj.sensors_ready ? "true" : "false"); } },
     });
 }
 
@@ -349,7 +349,7 @@ int main(int argc, char* argv[])
     bool watch = false;
 
     int option;
-    while ((option = getopt_long(argc, argv, "sgkh", options, NULL)) != -1) {
+    while ((option = getopt_long(argc, argv, "sgkwh", options, NULL)) != -1) {
         switch (option) {
             case 'k':
                 shutdown = true;
