@@ -1,4 +1,5 @@
 #include "tub/controller/logic_controller.h"
+#include <syslog.h>
 
 using namespace std;
 using namespace std::chrono;
@@ -155,7 +156,7 @@ tub_config logic_controller::configuration() const noexcept
 tub_status logic_controller::status() const noexcept
 {
     auto now = clock::now();
-    auto state = status();
+    auto state = _status;
     state.pump_timeout = duration_cast<seconds>(until_shut_off(state, now)).count();
     state.since_flow_started = duration_cast<seconds>(since_flow_start(state, now)).count();
     state.since_flow_stopped = duration_cast<seconds>(since_flow_stop(state, now)).count();
@@ -269,6 +270,7 @@ void logic_controller::commit_update(tub_status new_state)
     if (cleared_device_flags & flow_pump) {
         new_state.since_flow_stopped = duration_cast<seconds>(clock::now().time_since_epoch()).count();
     }
+
 
     _status = new_state;
 }

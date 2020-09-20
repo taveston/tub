@@ -15,8 +15,48 @@ using namespace tub::service;
 using namespace std;
 using namespace std::chrono;
 
+namespace {
+	const char* format_notification(notification_type type)
+	{
+		switch (type) {
+			case notification_type::fault:
+				return "fault";
+
+			case notification_type::heat_requested:
+				return "heat requested";
+
+			case notification_type::heat_supplied:
+				return "heat supplied";
+
+			case notification_type::ready:
+				return "ready";
+
+			case notification_type::timeout:
+				return "timeout";
+
+			case notification_type::pump_activation:
+				return "pump activiated";
+
+			case notification_type::jet_activation:
+				return "jets activiated";
+
+			default:
+				return nullptr;
+		}
+	}
+}
+
 server::server()
 {
+	logic.subscribe([](notification_type type) {
+		const char* msg = format_notification(type);
+		if (msg) {
+		    syslog(LOG_NOTICE, "%s", msg);
+		} else {
+		    syslog(LOG_NOTICE, "controller notification %i", static_cast<int>(type));
+		}
+	});
+
 	// could probably use a datagram procol instead as the messages are tiny and fixed size
 	listen_socket = socket(AF_UNIX, SOCK_STREAM, 0);
 	if (listen_socket < 0) {
@@ -59,6 +99,7 @@ service_response_message server::process_message(const service_command_message& 
             return { service_result_code::ok };
 
         case service_command::read:
+            syslog(LOG_INFO, "processing command: read");
             switch (message.object) {
                 case service_object::config:
                     return { logic.configuration() };
@@ -73,6 +114,7 @@ service_response_message server::process_message(const service_command_message& 
                     return { service_result_code::bad_param };
             }
         case service_command::write:
+            syslog(LOG_INFO, "processing command: write");
             switch (message.object) {
                 case service_object::config:
 			logic.configure(message.data.config);
@@ -87,6 +129,7 @@ service_response_message server::process_message(const service_command_message& 
             }
 
         default:
+            syslog(LOG_INFO, "unknown command ignored");
             return { service_result_code::bad_param };
     };
 }
@@ -106,6 +149,8 @@ void server::run()
 			lock.lock();
 			update();
 		}
+
+		syslog(LOG_DEBUG, "exiting control loop");
 	}
 	catch (...) {
 		auto guard = unique_lock(sync);
@@ -124,10 +169,13 @@ void server::run()
 
 void server::listen()
 {
+	syslog(LOG_DEBUG, "starting listener thread");
 	try {
 		auto lock = unique_lock(sync);
 		while (!quit) {
 			lock.unlock();
+
+			syslog(LOG_DEBUG, "listening for client requests");
 			auto client = accept(listen_socket, NULL, NULL);
 			if (client < 0) {
 				syslog(LOG_ERR, "failed to accept connection (errno = %i)", errno);
@@ -135,11 +183,14 @@ void server::listen()
 			}
 
 			try {
+				syslog(LOG_INFO, "incoming connection");
+
 				service_command_message message;
 				if (read(client, &message, sizeof(message)) == sizeof(message)) {
 					lock.lock();
 					auto response = process_message(message);
 					lock.unlock();
+					syslog(LOG_DEBUG, "sending response message");
 					write(client, &response, sizeof(response));
 				}
 			} catch (...) {
@@ -155,6 +206,8 @@ void server::listen()
 		listener_fault = current_exception();
 		quit = true;
 	}
+
+	syslog(LOG_DEBUG, "listener thread terminating");
 }
 
 void server::update()

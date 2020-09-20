@@ -45,14 +45,14 @@ int main()
 	daemon_setup();
 
 	openlog("tubd", LOG_CONS | LOG_PID | LOG_NDELAY, LOG_DAEMON);
-	setlogmask(LOG_UPTO (LOG_NOTICE));
-	syslog(LOG_NOTICE, "daemon started");
+	setlogmask(LOG_UPTO (LOG_DEBUG));
+	syslog(LOG_NOTICE, "service started");
 
 	try {
 		auto server = tub::service::server();
 		server.run();
 
-		syslog(LOG_NOTICE, "deamon exiting");
+		syslog(LOG_NOTICE, "service exiting");
 		return EXIT_SUCCESS;
 	} catch (std::exception& ex) {
 		syslog(

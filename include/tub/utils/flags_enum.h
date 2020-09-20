@@ -18,7 +18,7 @@ namespace tub {
 		friend constexpr EnumType operator&(EnumType a, EnumType b) { return EnumType(a.value & b.value); }
 		friend constexpr EnumType operator|(EnumType a, EnumType b) { return EnumType(a.value | b.value); }
 		friend constexpr EnumType operator^(EnumType a, EnumType b) { return EnumType(a.value ^ b.value); }
-		friend constexpr EnumType operator~(EnumType it) { return ~it; }
+		friend constexpr EnumType operator~(EnumType it) { return EnumType(~it.value); }
 
 		friend constexpr EnumType& operator&=(EnumType& a, EnumType b) { return (a = a & b); }
 		friend constexpr EnumType& operator|=(EnumType& a, EnumType b) { return (a = a | b); }

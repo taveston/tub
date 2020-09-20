@@ -48,8 +48,10 @@ void print_flags(Enum state, std::initializer_list<std::pair<Enum, const char*>>
 {
     int count = 0;
     for (auto [flag, text] : translations) {
-        if (count++ != 0) printf(" | ");
-        printf(text);
+	if (state & flag) {
+		if (count++ != 0) printf(" | ");
+		printf(text);
+	}
     }
 }
 
@@ -333,7 +335,7 @@ int main(int argc, char* argv[])
     option options[] = {
         { .name = "set", .has_arg = false, .flag = NULL, .val = 's'  },
         { .name = "get", .has_arg = false, .flag = NULL, .val = 'g' },
-        { .name = "shutdown", .has_arg = false, .flag = NULL, .val = 'k'  },
+        { .name = "kill", .has_arg = false, .flag = NULL, .val = 'k'  },
         { .name = "watch", .has_arg = false, .flag = NULL, .val = 'w'  },
         { .name = "help", .has_arg = false, .flag = NULL, .val = 'h'  },
     };
@@ -343,10 +345,10 @@ int main(int argc, char* argv[])
     bool set_mode = false;
     bool watch = false;
 
-	int option;
+    int option;
     while ((option = getopt_long(argc, argv, "sgkh", options, NULL)) != -1) {
         switch (option) {
-            case 's':
+            case 'k':
                 shutdown = true;
                 break;
 
@@ -354,7 +356,7 @@ int main(int argc, char* argv[])
                 get_mode = true;
                 break;
 
-            case 'k':
+            case 's':
                 set_mode = true;
                 break;
 

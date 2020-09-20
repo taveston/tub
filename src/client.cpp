@@ -43,14 +43,15 @@ namespace {
 			}
 
 			service_response_message result;
-			if (read(client_socket, &result, sizeof(result)) != sizeof(result)) {
+			int bytes_read = read(client_socket, &result, sizeof(result));
+			if (bytes_read != sizeof(result)) {
+				printf("%i != %i\n", bytes_read, sizeof(result));
 				throw runtime_error("socket read failed");
 			}
 
 			if (result.result != service_result_code::ok) {
 				throw runtime_error("service error");
 			}
-
 			return result;
 		}
 
