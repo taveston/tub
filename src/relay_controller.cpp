@@ -52,8 +52,7 @@ void relay_controller::activate_circulation_pump(bool value)
 
 void relay_controller::activate_high_speed(bool value)
 {
-	// we have this is wired the wrong way at the moment
-	unipi->activate_relay(speed_relay, !value);
+	unipi->activate_relay(speed_relay, value);
 }
 
 void relay_controller::activate_jets(bool value)
