@@ -180,7 +180,7 @@ namespace tub
 
     static constexpr tub_config default_configuration() {
         return {
-            .control_timeout = 30,
+            .control_timeout = 30 * 60,
             .current_setpoint = 0,
             .setpoints = { 8.0f, 38.0f },
             .filtration_schedule = { }
@@ -188,7 +188,7 @@ namespace tub
     }
 
 	constexpr float minimum_temperature() { return 7.0f; }
-	constexpr float maximum_temperature() { return 41.0f; }
+	constexpr float maximum_temperature() { return 42.0f; }
     constexpr float overheat_temperature() { return 44.0f; }
     constexpr float critical_temperature() { return 47.0f; }
 
