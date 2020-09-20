@@ -144,7 +144,9 @@ namespace {
 logic_controller::logic_controller(relay_controller& relays, tub_sensors& sensors) :
 	_relays(&relays),
 	_sensors(&sensors),
-	_status_change([](auto) {})
+	_status_change([](auto) {}),
+    _config(default_configuration(),
+    _controls(default_controls())
 {
 }
 

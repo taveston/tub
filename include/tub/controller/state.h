@@ -135,7 +135,7 @@ namespace tub
     // controller starts.
     struct tub_config {
         // Manual activation timeout, in seconds.
-        int control_timeout;
+        int control_timeout = 0;
         int current_setpoint = 0;
         setpoint_config setpoints;
         filtration_config filtration_schedule;
@@ -174,9 +174,9 @@ namespace tub
         return {
             .control_timeout = 30,
             .current_setpoint = 0,
-	    .setpoints = { 8.0f, 38.0f },
-	    .filtration_schedule = { }
-	};
+            .setpoints = { 8.0f, 38.0f },
+            .filtration_schedule = { }
+        };
     }
 
 	constexpr float minimum_temperature() { return 7.0f; }
