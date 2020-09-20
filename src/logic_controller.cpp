@@ -107,8 +107,10 @@ namespace {
             const tub_sensors& sensors,
             const relay_controller& relays) noexcept
     {
-        state.intake_temperature = sensors.temperature();
-        state.heater_temperature = 0;
+        state.intake_temperature = sensors.water_temperature();
+        state.heater_temperature = sensors.water_temperature();
+        state.temp_sensor_voltage = sensors.temp_sensor_voltage();
+        state.overheat_sensor_voltage = sensors.overheat_sensor_voltage();
         state.device = device_state();
 
         if (sensors.flow_detected()) {

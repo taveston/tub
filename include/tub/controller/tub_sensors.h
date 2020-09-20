@@ -10,7 +10,11 @@ namespace tub
 
 		bool ready() const;
 		bool flow_detected() const;
-		float temperature() const;
+		float water_temperature() const;
+        float heater_temperature() const;
+        float temp_sensor_voltage() const;
+        float overheat_sensor_voltage() const;
+
 		void sample();
 
 	private:
@@ -18,9 +22,8 @@ namespace tub
 
 		unipi_device* unipi;
 		float temp_readings[max_samples];
+		float overheat_readings[max_samples];
 		bool flow_readings[max_samples];
 		int sample_index = 0;
-		bool flow_value = false;
-		float temp_value = 0.0f;
 	};
 }

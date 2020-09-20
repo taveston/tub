@@ -3,6 +3,7 @@
 #include <numeric>
 #include <cmath>
 #include <limits>
+#include <iterator>
 
 using namespace tub;
 using namespace std;
@@ -83,6 +84,21 @@ namespace {
 		float result = b / log(thermistor_resistance / (r0 * exp(-b / t0)));
 		return kelvin_to_celsius(result);
 	}
+
+    template <class T>
+    T average(const T* first, const T* last)
+    {
+        T total = accumulate(first, last, T{});
+        auto count = distance(first, last);
+        return total / count;
+    }
+
+    float calcuate_temp(const float* voltage_sample_begin, const float* voltage_sample_end)
+    {
+        float voltage = average(voltage_sample_begin, voltage_sample_end);
+        float resistance = resistance_from_voltage(voltage);
+        return temp_from_resistance(resistance);
+    }
 }
 
 tub_sensors::tub_sensors(unipi_device& unipi) :
@@ -93,6 +109,7 @@ tub_sensors::tub_sensors(unipi_device& unipi) :
 
 	fill(begin(flow_readings), end(flow_readings), false);
 	fill(begin(temp_readings), end(temp_readings), 0.0f);
+	fill(begin(overheat_readings), end(overheat_readings), 0.0f);
 }
 
 bool tub_sensors::ready() const
@@ -102,22 +119,23 @@ bool tub_sensors::ready() const
 
 bool tub_sensors::flow_detected() const
 {
-	return ready() && flow_value;
+	return ready() && count(begin(flow_readings), end(flow_readings), true) >= max(max_samples / 2, 1);
 }
 
-float tub_sensors::temperature() const
+float tub_sensors::water_temperature() const
 {
-	return ready() ? temp_value : 0.0f;
+	return ready() ? calculate_temp(begin(temp_readings), end(temp_readings)) : 0.0f;
+}
+
+float tub_sensors::heater_temperature() const
+{
+	return ready() ? calculate_temp(begin(overheat_readings), end(overheat_readings)) : 0.0f;
 }
 
 void tub_sensors::sample()
 {
 	flow_readings[sample_index % max_samples] = unipi->digital_input(0);
 	temp_readings[sample_index % max_samples] = unipi->analogue_input(0);
+	overheat_readings[sample_index % max_samples] = unipi->analogue_input(1);
 	++sample_index;
-
-	flow_value = count(begin(flow_readings), end(flow_readings), true) > max(max_samples / 2, 1);
-
-	float input_voltage = accumulate(begin(temp_readings), end(temp_readings), 0.0f) / max_samples;
-	temp_value = temp_from_resistance(resistance_from_voltage(input_voltage));
 }

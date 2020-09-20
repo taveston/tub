@@ -149,6 +149,10 @@ namespace tub
 		// Temperature measured at the heater outlet in millidegrees centigrade
 		float heater_temperature = 0.0f;
 
+        float temp_sensor_voltage = 0.0f;
+
+        float overheat_sensor_voltage = 0.0f;
+
 		// The amount of time remaining in seconds before the control settings are reverted.
         int pump_timeout = 0;
 
