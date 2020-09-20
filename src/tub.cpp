@@ -296,9 +296,9 @@ void print_usage(const char* prog)
 {
     printf(
         "usage:\n"
-        "  %1$s --shutdown\n"
-        "  %1$s [ { --watch | -w } ] --get <object>[.<key>]\n"
-        "  %1$s --set <object>.<key> <value>\n"
+        "  %1$s { --kill | -k }\n"
+        "  %1$s { { --watch | -w } | { --get | -g } } <object>[.<key>]\n"
+        "  %1$s { --set | -s } <object>.<key> <value>\n"
 	"\n"
         "<object>.<key> must be one of the following values:\n"
         "\n"
@@ -365,6 +365,7 @@ int main(int argc, char* argv[])
 
             case 'w':
                 watch = true;
+                get_mode = true;
                 break;
 
             case 'h':

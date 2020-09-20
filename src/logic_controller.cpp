@@ -113,6 +113,7 @@ namespace {
         state.temp_sensor_voltage = sensors.temp_sensor_voltage();
         state.overheat_sensor_voltage = sensors.overheat_sensor_voltage();
 	state.current_setpoint = current_setpoint(config);
+
         state.device = device_state();
 
         if (sensors.flow_detected()) {
