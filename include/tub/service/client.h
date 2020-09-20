@@ -14,8 +14,8 @@ namespace tub::service
 
         tub_controls controls();
 
-        void configure(tub_config config);
+        tub_config configure(tub_config config);
 
-        void control(tub_controls controls);
+        tub_controls control(tub_controls controls);
 	};
 };

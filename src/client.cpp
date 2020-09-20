@@ -91,18 +91,24 @@ tub_controls client::controls()
 	}).data.controls;
 }
 
-void client::configure(tub_config config)
+tub_config client::configure(tub_config config)
 {
-	connection().send_message({
-        .command = service_command::write,
-        .object = service_object::config
-	}).data.controls;
+	service_command_message msg = {
+		.command = service_command::write,
+		.object = service_object::config
+	};
+	msg.data.config = config;
+
+	return connection().send_message(msg).data.config;
 }
 
-void client::control(tub_controls controls)
+tub_controls client::control(tub_controls controls)
 {
-	connection().send_message({
-        .command = service_command::write,
-        .object = service_object::controls
-	}).data.controls;
+	service_command_message msg = {
+		.command = service_command::write,
+		.object = service_object::controls
+	};
+	msg.data.controls = controls;
+
+	return connection().send_message(msg).data.controls;
 }

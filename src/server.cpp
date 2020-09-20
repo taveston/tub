@@ -118,10 +118,12 @@ service_response_message server::process_message(const service_command_message& 
             syslog(LOG_INFO, "processing command: write");
             switch (message.object) {
                 case service_object::config:
+		    syslog(LOG_NOTICE, "configuration change");
                     logic.configure(message.data.config);
                     return { logic.configuration() };
 
                 case service_object::controls:
+		    syslog(LOG_NOTICE, "control state change");
                     logic.control(message.data.controls);
                     return { logic.controls() };
 

@@ -99,12 +99,12 @@ int print_object(const T& object, string_view selector, initializer_list<pair<co
     return lines;
 }
 
-int print_config(const tub_config& config, string_view field)
+int print_config(const tub_config& config, string_view field = "")
 {
     return print_object(config, field, {
-        { "control_timeout", [](auto config){ printf("%is", config.control_timeout); } },
-        { "current_setpoint", [](auto config){ printf("%i", config.current_setpoint); }  },
-        { "setpoints", [](auto config){
+        { "config.control_timeout", [](auto config){ printf("%is", config.control_timeout); } },
+        { "config.current_setpoint", [](auto config){ printf("%i", config.current_setpoint); }  },
+        { "config.setpoints", [](auto config){
             for (auto i = 0; i < config.setpoints.count; ++i) {
                 if (i != 0) {
                     printf(",%.2f", config.setpoints.entries[i]);
@@ -113,38 +113,42 @@ int print_config(const tub_config& config, string_view field)
                 }
             }
         } },
-        { "filtration_schedule", [](auto config){ printf("?"); } },
+        { "config.filtration_schedule", [](auto config){ printf("?"); } },
 	});
 }
 
-int print_controls(const tub_controls& object, string_view field)
+int print_controls(const tub_controls& object, string_view field = "")
 {
     return print_object(object, field, {
-        { "flow", [](auto obj){ printf("%s", format_pump_speed(obj.flow)); } },
-        { "jets", [](auto obj){ printf("%s", format_pump_speed(obj.jets)); }  }
+        { "controls.flow", [](auto obj){ printf("%s", format_pump_speed(obj.flow)); } },
+        { "controls.jets", [](auto obj){ printf("%s", format_pump_speed(obj.jets)); }  }
     });
 }
 
-int print_status(const tub_status& object, string_view field)
+int print_status(const tub_status& object, string_view field = "")
 {
     return print_object(object, field, {
-        { "intake_temperature", [](auto obj){ printf("%.2f", obj.intake_temperature); } },
-        { "heater_temperature", [](auto obj){ printf("%.2f", obj.heater_temperature); } },
-        { "temp_sensor_voltage", [](auto obj){ printf("%.2f", obj.temp_sensor_voltage); } },
-        { "overheat_sensor_voltage", [](auto obj){ printf("%.2f", obj.overheat_sensor_voltage); } },
-        { "current_setpoint", [](auto obj){ printf("%.2f", obj.current_setpoint); } },
-        { "pump_timeout", [](auto obj){ printf("%is", obj.pump_timeout); } },
-        { "since_flow_started", [](auto obj){ printf("%is", obj.since_flow_started); } },
-        { "since_flow_stopped", [](auto obj){ printf("%i", obj.since_flow_stopped); } },
-        { "sensors_ready", [](auto obj){ printf("%s", obj.sensors_ready ? "true" : "false"); } },
-        { "device", [](auto obj){ print(obj.device); } },
-        { "faults", [](auto obj){ print(obj.faults); } },
-        { "logic", [](auto obj){ print(obj.logic); } },
+        { "status.intake_temperature", [](auto obj){ printf("%.2f", obj.intake_temperature); } },
+        { "status.heater_temperature", [](auto obj){ printf("%.2f", obj.heater_temperature); } },
+        { "status.temp_sensor_voltage", [](auto obj){ printf("%.2f", obj.temp_sensor_voltage); } },
+        { "status.overheat_sensor_voltage", [](auto obj){ printf("%.2f", obj.overheat_sensor_voltage); } },
+        { "status.current_setpoint", [](auto obj){ printf("%.2f", obj.current_setpoint); } },
+        { "status.pump_timeout", [](auto obj){ printf("%is", obj.pump_timeout); } },
+        { "status.since_flow_started", [](auto obj){ printf("%is", obj.since_flow_started); } },
+        { "status.since_flow_stopped", [](auto obj){ printf("%i", obj.since_flow_stopped); } },
+        { "status.sensors_ready", [](auto obj){ printf("%s", obj.sensors_ready ? "true" : "false"); } },
+        { "status.device", [](auto obj){ print(obj.device); } },
+        { "status.faults", [](auto obj){ print(obj.faults); } },
+        { "status.logic", [](auto obj){ print(obj.logic); } },
     });
 }
 
 int command_get(string_view path, bool watch)
 {
+    if (!path.empty() && path != "config"sv && path != "status"sv && path != "controls"sv) {
+	exit_failure("invalid object for get");
+    }
+
     auto [object, field] = split_object_path(path);
     int backtrack = 0;
     do {
@@ -157,14 +161,13 @@ int command_get(string_view path, bool watch)
         if (path == "config"sv || path.empty()) {
             backtrack += print_config(service_client.configuration(), field);
         }
-		else if (path == "status"sv || path.empty()) {
+
+	if (path == "status"sv || path.empty()) {
             backtrack += print_status(service_client.status(), field);
-		}
-		else if (path == "controls"sv || path.empty()) {
+	}
+
+	if (path == "controls"sv || path.empty()) {
             backtrack += print_controls(service_client.controls(), field);
-        }
-		else {
-            exit_failure("invalid object for get");
         }
 
         if (watch) {
@@ -274,10 +277,12 @@ int command_set(string_view path, string_view value)
     auto service_client = client();
     if (object == "config"sv) {
         auto updated = set_field(service_client.configuration(), field, value);
-        service_client.configure(updated);
+        auto result = service_client.configure(updated);
+	print_config(result);
     } else if (object == "controls"sv) {
         auto updated = set_field(service_client.controls(), field, value);
-        service_client.control(updated);
+	auto result = service_client.control(updated);
+	print_controls(result);
     } else {
         exit_failure("invalid object for set");
     }
@@ -387,7 +392,11 @@ int main(int argc, char* argv[])
     if (shutdown) {
         return command_shutdown();
     } else if (get_mode) {
-        return command_get(get_param(0), watch);
+	string_view field = "";
+	if (optind < argc) {
+		field = get_param(0);
+	}
+        return command_get(field, watch);
     } else if (set_mode) {
         return command_set(get_param(0), get_param(1));
     } else {
