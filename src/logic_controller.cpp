@@ -107,10 +107,12 @@ namespace {
             const tub_sensors& sensors,
             const relay_controller& relays) noexcept
     {
+	state.sensors_ready = sensors.ready();
         state.intake_temperature = sensors.water_temperature();
-        state.heater_temperature = sensors.water_temperature();
+        state.heater_temperature = sensors.heater_temperature();
         state.temp_sensor_voltage = sensors.temp_sensor_voltage();
         state.overheat_sensor_voltage = sensors.overheat_sensor_voltage();
+	state.current_setpoint = current_setpoint(config);
         state.device = device_state();
 
         if (sensors.flow_detected()) {
@@ -132,7 +134,7 @@ namespace {
             state.device |= jet_pumps;
         }
 
-        if (sensors.ready() && sensors.temperature() < current_setpoint(config)) {
+        if (state.sensors_ready && state.intake_temperature < state.current_setpoint) {
             state.device |= under_temperature;
         }
 
@@ -146,9 +148,7 @@ namespace {
 logic_controller::logic_controller(relay_controller& relays, tub_sensors& sensors) :
 	_relays(&relays),
 	_sensors(&sensors),
-	_status_change([](auto) {}),
-    _config(default_configuration(),
-    _controls(default_controls())
+	_status_change([](auto) {})
 {
 }
 

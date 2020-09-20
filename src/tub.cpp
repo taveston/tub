@@ -131,12 +131,15 @@ int print_status(const tub_status& object, string_view field)
     return print_object(object, field, {
         { "intake_temperature", [](auto obj){ printf("%f", obj.intake_temperature); } },
         { "heater_temperature", [](auto obj){ printf("%f", obj.heater_temperature); } },
+        { "temp_sensor_voltage", [](auto obj){ printf("%f", obj.temp_sensor_voltage); } },
+        { "overheat_sensor_voltage", [](auto obj){ printf("%f", obj.overheat_sensor_voltage); } },
         { "pump_timeout", [](auto obj){ printf("%is", obj.pump_timeout); } },
         { "since_flow_started", [](auto obj){ printf("%is", obj.since_flow_started); } },
         { "since_flow_stopped", [](auto obj){ printf("%i", obj.since_flow_stopped); } },
         { "device", [](auto obj){ print(obj.device); } },
         { "faults", [](auto obj){ print(obj.faults); } },
         { "logic", [](auto obj){ print(obj.logic); } },
+        { "sensors_ready", [](auto obj){ printf("%s", obj.sensors_ready ? "true" : "false"); } },
     });
 }
 

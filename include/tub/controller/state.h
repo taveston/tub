@@ -143,17 +143,19 @@ namespace tub
 
     // Encapsulates the current state of the unit and control logic.
     struct tub_status {
-		// Temperature measured at the circulation pump inlet in degrees centigrade
-		float intake_temperature = 0.0f;
+	// Temperature measured at the circulation pump inlet in degrees centigrade
+	float intake_temperature = 0.0f;
 
-		// Temperature measured at the heater outlet in millidegrees centigrade
-		float heater_temperature = 0.0f;
+	// Temperature measured at the heater outlet in millidegrees centigrade
+	float heater_temperature = 0.0f;
 
         float temp_sensor_voltage = 0.0f;
 
         float overheat_sensor_voltage = 0.0f;
 
-		// The amount of time remaining in seconds before the control settings are reverted.
+	float current_setpoint = 0.0f;
+
+	// The amount of time remaining in seconds before the control settings are reverted.
         int pump_timeout = 0;
 
         // The amount of time in seconds since the flow pump was started.
@@ -165,6 +167,8 @@ namespace tub
         device_state device;
         fault_state faults;
         logic_state logic;
+
+	bool sensors_ready = false;
 	};
 
     static constexpr tub_controls default_controls() {

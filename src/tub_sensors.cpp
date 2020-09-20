@@ -93,9 +93,8 @@ namespace {
         return total / count;
     }
 
-    float calcuate_temp(const float* voltage_sample_begin, const float* voltage_sample_end)
+    float temp_from_voltage(float voltage)
     {
-        float voltage = average(voltage_sample_begin, voltage_sample_end);
         float resistance = resistance_from_voltage(voltage);
         return temp_from_resistance(resistance);
     }
@@ -106,6 +105,7 @@ tub_sensors::tub_sensors(unipi_device& unipi) :
 {
 	unipi.configure_digital_input(0, true);
 	unipi.configure_analogue_input(0, true, mcp3422_precision::precision_18bit);
+	unipi.configure_analogue_input(1, true, mcp3422_precision::precision_18bit);
 
 	fill(begin(flow_readings), end(flow_readings), false);
 	fill(begin(temp_readings), end(temp_readings), 0.0f);
@@ -124,12 +124,22 @@ bool tub_sensors::flow_detected() const
 
 float tub_sensors::water_temperature() const
 {
-	return ready() ? calculate_temp(begin(temp_readings), end(temp_readings)) : 0.0f;
+	return ready() ? temp_from_voltage(temp_sensor_voltage())  : 0.0f;
 }
 
 float tub_sensors::heater_temperature() const
 {
-	return ready() ? calculate_temp(begin(overheat_readings), end(overheat_readings)) : 0.0f;
+	return ready() ? temp_from_voltage(overheat_sensor_voltage()) : 0.0f;
+}
+
+float tub_sensors::temp_sensor_voltage() const
+{
+	return ready() ? average(begin(temp_readings), end(temp_readings)) : 0.0f;
+}
+
+float tub_sensors::overheat_sensor_voltage() const
+{
+	return ready() ? average(begin(overheat_readings), end(overheat_readings)) : 0.0f;
 }
 
 void tub_sensors::sample()

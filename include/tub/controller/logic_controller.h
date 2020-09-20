@@ -15,37 +15,37 @@ namespace tub
 
 		logic_controller(relay_controller& relays, tub_sensors& sensors);
 
-        tub_config configuration() const noexcept;
+		tub_config configuration() const noexcept;
 
-        tub_status status() const noexcept;
+		tub_status status() const noexcept;
 
-        tub_controls controls() const noexcept;
+		tub_controls controls() const noexcept;
 
-        // Modify the permanent configuration settings.
-        void configure(tub_config config) noexcept;
+		// Modify the permanent configuration settings.
+		void configure(tub_config config) noexcept;
 
-        // Set the current control state.
-        void control(tub_controls controls) noexcept;
+		// Set the current control state.
+		void control(tub_controls controls) noexcept;
 
 		void subscribe(status_callback callback) noexcept;
 
 		void update();
 
 	private:
-        void send_notifications(const tub_status& old_state, const tub_status& new_state) const;
-        void notify(notification_type status) const;
+		void send_notifications(const tub_status& old_state, const tub_status& new_state) const;
+		void notify(notification_type status) const;
 
-        void commit_update(tub_status new_state);
-        void set_outputs();
-		void reset_timeout() noexcept;
-		void clear_timeout() noexcept;
-        void check_timeout();
+		void commit_update(tub_status new_state);
+		void set_outputs();
+			void reset_timeout() noexcept;
+			void clear_timeout() noexcept;
+		void check_timeout();
 
 		relay_controller* _relays;
 		tub_sensors* _sensors;
-        tub_controls _controls;
-        tub_status _status;
-        tub_config _config;
+		tub_controls _controls = default_controls();
+		tub_config _config = default_configuration();
+		tub_status _status;
 		status_callback _status_change;
 	};
 }
