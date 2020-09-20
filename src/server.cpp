@@ -53,70 +53,42 @@ server::~server()
 service_response_message server::process_message(const service_command_message& message)
 {
 	switch (message.command) {
-		case service_command::kill_service:
-			syslog(LOG_INFO, "processing command: kill_service");
+        case service_command::shutdown:
+            syslog(LOG_INFO, "processing command: shutdown");
 			quit = true;
-			return service_response_message(service_result_code::ok);
+            return { service_result_code::ok };
 
-		case service_command::set_timeout:
-		case service_command::set_standby_setpoint:
-			return service_response_message(service_result_code::error);
+        case service_command::read:
+            switch (message.object) {
+                case service_object::config:
+                    return { logic.configuration() };
 
-		case service_command::set_ready_setpoint:
-			syslog(LOG_INFO, "processing command: set_circulation_mode");
-			logic.set_ready_setpoint(message.value / 1000);
-			return service_response_message(service_result_code::ok);
+                case service_object::status:
+                    return { logic.status() };
 
-		case service_command::set_circulation_mode: {
-			syslog(LOG_INFO, "processing command: set_circulation_mode");
-			auto mode = static_cast<circulation_mode>(message.value);
+		case service_object::controls:
+                    return { logic.controls() };
 
-			if (mode != circulation_mode::off &&
-				mode != circulation_mode::slow &&
-				mode != circulation_mode::fast)
-			{
-				return service_response_message(service_result_code::bad_param);
-			}
+                default:
+                    return { service_result_code::bad_param };
+            }
+        case service_command::write:
+            switch (message.object) {
+                case service_object::config:
+			logic.configure(message.data.config);
+                    return { logic.configuration() };
 
-			logic.set_circulation_mode(mode);
-			return service_response_message(service_result_code::ok);
-		}
+		case service_object::controls:
+			logic.control(message.data.controls);
+                    return { logic.controls() };
 
-		case service_command::set_heat_mode: {
-			syslog(LOG_INFO, "processing command: set_heat_mode");
-			auto mode = static_cast<heat_mode>(message.value);
-			if (mode != heat_mode::standby && mode != heat_mode::ready) {
-				return service_response_message(service_result_code::bad_param);
-			}
-			logic.set_heat_mode(mode);
+                default:
+                    return { service_result_code::bad_param };
+            }
 
-			return service_response_message(service_result_code::ok);
-		}
-
-		case service_command::set_jet_mode:
-			syslog(LOG_INFO, "processing command: set_jet_mode");
-			logic.set_jets_active(message.value != 0);
-			return service_response_message(service_result_code::ok);
-
-		case service_command::read_status:
-			syslog(LOG_INFO, "processing command: read_status");
-			tub_status_data status;
-			status.intake_temperature = static_cast<int32_t>(sensors.temperature() * 1000);
-			status.heater_temperature = 0;
-			status.timeout_remaining = static_cast<uint32_t>(
-				duration_cast<seconds>(logic.time_remaining().value_or(0s)).count());
-			status.flags =
-				(sensors.flow_detected() ? status_flags::flow_switch : 0) |
-				(relays.heater_active() ? status_flags::heater : 0) |
-				(relays.jets_active() ? status_flags::jet_pumps : 0) |
-				(relays.circulation_active() ? status_flags::circulation_pump : 0) |
-				(relays.high_speed_active() ? status_flags::high_speed : 0);
-
-			return service_response_message(service_result_code::ok, status);
-
-		default:
-			return service_response_message(service_result_code::error);
-	}
+        default:
+            return { service_result_code::bad_param };
+    };
 }
 
 void server::run()
@@ -187,7 +159,7 @@ void server::listen()
 
 void server::update()
 {
-	logic.update();
-	sensors.update();
-	unipi.sync();
+    unipi.sync_inputs();
+    logic.update();
+	unipi.sync_outputs();
 }

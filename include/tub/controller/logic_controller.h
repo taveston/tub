@@ -3,7 +3,7 @@
 #include <functional>
 #include <optional>
 
-#include "constants.h"
+#include "state.h"
 #include "relay_controller.h"
 #include "tub_sensors.h"
 
@@ -11,45 +11,41 @@ namespace tub
 {
 	class logic_controller {
 	public:
-		using clock = std::chrono::steady_clock;
-		using status_callback = std::function<void(const char*)>;
+		using status_callback = std::function<void(notification_type)>;
 
-		logic_controller(
-				relay_controller& relays,
-				tub_sensors& sensors,
-				unipi_device& unipi);
+		logic_controller(relay_controller& relays, tub_sensors& sensors);
 
-		float current_setpoint() const;
+        tub_config configuration() const noexcept;
 
-		std::optional<clock::duration> time_remaining() const;
+        tub_status status() const noexcept;
 
-		void set_pump_timeout(clock::duration timeout);
-		void set_standby_setpoint(float value);
-		void set_ready_setpoint(float value);
-		void set_circulation_mode(circulation_mode mode);
-		void set_heat_mode(heat_mode mode);
-		void set_jets_active(bool value);
-		void set_lights_active(bool value);
+        tub_controls controls() const noexcept;
 
-		void on_status_change(status_callback callback);
+        // Modify the permanent configuration settings.
+        void configure(tub_config config) noexcept;
+
+        // Set the current control state.
+        void control(tub_controls controls) noexcept;
+
+		void subscribe(status_callback callback) noexcept;
+
 		void update();
 
 	private:
-		bool timeout_pending() const;
-		void reset_timeout();
-		bool heat_required() const;
+        void send_notifications(const tub_status& old_state, const tub_status& new_state) const;
+        void notify(notification_type status) const;
 
-		relay_controller* relays;
-		tub_sensors* sensors;
-		unipi_device* unipi;
-		float standby_setpoint = 12.0f;
-		float ready_setpoint = 38.0f;
-		circulation_mode circulation = circulation_mode::off;
-		heat_mode heat = heat_mode::standby;
-		bool jets_on = false;
-		bool lights_on = false;
-		clock::time_point next_pump_timeout;
-		clock::duration pump_timeout;
-		status_callback status_change;
+        void commit_update(tub_status new_state);
+        void set_outputs();
+		void reset_timeout() noexcept;
+		void clear_timeout() noexcept;
+        void check_timeout();
+
+		relay_controller* _relays;
+		tub_sensors* _sensors;
+        tub_controls _controls;
+        tub_status _status;
+        tub_config _config;
+		status_callback _status_change;
 	};
 }

@@ -1,22 +1,21 @@
 #pragma once
 #include <chrono>
-#include "tub/controller/constants.h"
-#include "commands.h"
+#include "tub/controller/state.h"
 
 namespace tub::service
 {
 	class client {
 	public:
-		client();
-		~client();
+		void shutdown_server();
 
-		void kill_server();
-		void set_timeout(std::chrono::seconds timeout);
-		void set_standby_setpoint(float degrees_celsius);
-		void set_ready_setpoint(float degrees_celsius);
-		void set_circulation_mode(circulation_mode mode);
-		void set_heat_mode(heat_mode mode);
-		void set_jet_mode(bool active);
-		tub_status_data read_status();
+        tub_config configuration();
+
+        tub_status status();
+
+        tub_controls controls();
+
+        void configure(tub_config config);
+
+        void control(tub_controls controls);
 	};
 };

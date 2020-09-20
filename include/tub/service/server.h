@@ -5,7 +5,7 @@
 #include "tub/controller/logic_controller.h"
 #include "tub/controller/relay_controller.h"
 #include "tub/controller/tub_sensors.h"
-#include "commands.h"
+#include "message.h"
 
 namespace tub::service
 {
@@ -25,10 +25,10 @@ namespace tub::service
 		unipi_device unipi = unipi_device();
 		relay_controller relays = relay_controller(unipi);
 		tub_sensors sensors = tub_sensors(unipi);
-		logic_controller logic = logic_controller(relays, sensors, unipi);
+		logic_controller logic = logic_controller(relays, sensors);
 		int listen_socket = 0;
 		std::mutex sync;
-		std::exception_ptr listener_fault; 
+		std::exception_ptr listener_fault;
 		bool quit = false;
 	};
 };

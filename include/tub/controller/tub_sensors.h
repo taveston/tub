@@ -11,7 +11,7 @@ namespace tub
 		bool ready() const;
 		bool flow_detected() const;
 		float temperature() const;
-		void update();
+		void sample();
 
 	private:
 		static constexpr int max_samples = 16;
