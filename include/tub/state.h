@@ -155,6 +155,8 @@ namespace tub
 	};
 
 	struct controller_timer_state {
+		static constexpr int none() { return std::numeric_limits<int>::max(); }
+
 		// The amount of time remaining in seconds before the control settings are reverted.
 		int until_timeout = 0;
 
@@ -164,6 +166,7 @@ namespace tub
 		// The amount of time in seconds since the flow pump was stopped.
 		int since_flow_stopped = 0;
 
+		int until_next_filtration_cycle = 0;
 	};
 
 	struct controller_output_state {
@@ -200,6 +203,4 @@ namespace tub
 
 	// The number of seconds after activating the circulation pump before setting a no flow fault
 	constexpr int flow_switch_open_delay() { return 10; }
-
-	constexpr int null_timeout() { return std::numeric_limits<int>::max(); }
 }

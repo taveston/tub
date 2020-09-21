@@ -272,18 +272,18 @@ void controller::commit_update(const controler_output_state& new_output, clock::
 
     if (set_flags & activate_flow) {
 		_timers.since_flow_started = duration_cast<seconds>(now.time_since_epoch()).count();
-		_timers.since_flow_stopped = null_timeout();
+		_timers.since_flow_stopped = controller_timer_state::none();
     }
 
     if (cleared_flags & activate_flow) {
         _timers.since_flow_stopped = duration_cast<seconds>(now.time_since_epoch()).count();
-		_timers.since_flow_started= null_timeout();
+		_timers.since_flow_started = controller_timer_state::none();
     }
 }
 
 void controller::clear_timeout() noexcept
 {
-    _timers.until_timeout = null_timeout();
+    _timers.until_timeout = controller_timer_state::none();
 }
 
 void controller::reset_timeout() noexcept
@@ -296,7 +296,7 @@ void controller::reset_timeout() noexcept
 
 void controller::check_timeout(int seconds_until_timeout) {
     // Reset controls when timeout elapses.
-	if (seconds_until_timeout != null_timeout() && seconds_until_timeout <= 0) {
+	if (seconds_until_timeout != controller_timer_state::none() && seconds_until_timeout <= 0) {
 		clear_timeout();
 
 		notify(notification_type::timeout);

@@ -153,7 +153,7 @@ int print_output(const controller_output_state& object, string_view field = "")
 int print_timers(const controller_timer_state& object, string_view field = "")
 {
 	auto print_duration = [](int value) {
-		if (value != null_timeout()) {
+		if (value != controller_timer_state::none()) {
 			printf("%i", value)
 		}
 	};
