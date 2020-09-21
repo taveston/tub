@@ -100,7 +100,7 @@ namespace {
     }
 }
 
-sensors::sensors(unipi_device& unipi) :
+sensors::sensors(hardware::unipi& unipi) :
 	unipi(&unipi)
 {
 	unipi.configure_digital_input(0, true);

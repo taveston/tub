@@ -10,7 +10,7 @@ namespace {
 	constexpr int lights_relay = 4;
 }
 
-relays::relays(hardware::unipi_device& device)
+relays::relays(hardware::unipi& device)
 	: unipi(&device)
 {
 }

@@ -1,8 +1,10 @@
 #include "tub/controller_config.h"
 #include <algorithm>
+#include <chrono>
 
 using namespace tub;
 using namespace std;
+using namespace std::chrono;
 
 namespace {
     // remove any overlaps
@@ -14,7 +16,7 @@ namespace {
             .start_time = a.start_time,
             .duration = (b.start_time + b.duration) - a.start_time
         };
-    };
+    }
 
 	int seconds_since_midnight()
 	{
@@ -25,7 +27,7 @@ namespace {
 	}
 }
 
-filtration_config sanitise_filtration_config(filtration_config schedule)
+filtration_config tub::sanitise_filtration_config(filtration_config schedule)
 {
     // clamp inputs to sensible values
     for (auto& entry : schedule) {
@@ -41,29 +43,31 @@ filtration_config sanitise_filtration_config(filtration_config schedule)
     // remove any overlaping entries
     auto next = schedule.begin();
     while (next != schedule.end()) {
-        next = adjacent_find(next, last, [](const auto& a, const auto& b) {
+        next = adjacent_find(next, schedule.end(), [](const auto& a, const auto& b) {
             return a.start_time == b.start_time || a.start_time + a.duration > b.start_time;
         });
 
         if (next != schedule.end()) {
             *(next + 1) = merge_overlaping_entries(*next, *(next + 1));
-            shift_left(next, schedule.end(), 1);
-            schedule.resize(schedule.size() - 1);
+			rotate(next, next + 1, schedule.end());
+            schedule.pop_back();
         }
     }
+
+	return schedule;
 }
 
-const filtration_config* next_filtration_job(
-        const filtration_config* first,
-        const filtration_config* last,
-        int& seconds_util_due)
+const filtration_schedule_entry* tub::next_filtration_job(
+        const filtration_schedule_entry* first,
+        const filtration_schedule_entry* last,
+        int& seconds_until_due)
 {
     if (first == last) {
         return nullptr;
     }
 
 	auto time_of_day = seconds_since_midnight();
-	auto entry = find_if(first, last, [](const auto& entry) { entry.start_time > time_of_day; });
+	auto entry = find_if(first, last, [=](const auto& entry) { return entry.start_time > time_of_day; });
     if (entry == last) {
         entry = first;
     }
@@ -72,5 +76,6 @@ const filtration_config* next_filtration_job(
     if (seconds_until_due < 0) {
         seconds_until_due += 24 * 60 * 60;
     }
-    return next;
+
+    return entry;
 }

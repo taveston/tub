@@ -114,7 +114,7 @@ namespace {
 		controller_output_state output;
 
 		output.faults = check_faults(inputs, timers);
-		output.target_temperature = config.setpoints.entries[config.current_setpoint];
+		output.target_temperature = config.setpoints[config.current_setpoint];
 
 		// temperature controled outputs
 		bool heat_required = (inputs.flags & sensors_ready) &&
@@ -161,7 +161,7 @@ controller::controller(tub::relays& relays, tub::sensors& sensors) :
 	_relays(&relays),
 	_sensors(&sensors),
     _controls(default_controls()),
-    _config(
+    _config(default_configuration())
 {
 }
 
@@ -196,20 +196,16 @@ void controller::configure(controller_config config) noexcept
 {
     config.control_timeout = clamp<seconds>(seconds(config.control_timeout), 60s, 6h).count();
 
-    config.setpoints.count = min(
-        setpoint_config::max_count,
-        config.setpoints.count
-    );
     config.current_setpoint = min(
         config.current_setpoint,
-        config.setpoints.count - 1
+        config.setpoints.size() - 1
     );
 
-    for (auto& setpoint : config.setpoints.entries) {
+    for (auto& setpoint : config.setpoints) {
         setpoint = clamp(setpoint, minimum_temperature(), maximum_temperature());
     }
 
-	config.filtration_schedule = sanitse_filtration_config(config.filtration_schedule);
+	config.filtration_schedule = sanitise_filtration_config(config.filtration_schedule);
 
     // TODO: write to EEPROM
     _config = config;

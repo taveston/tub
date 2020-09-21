@@ -11,7 +11,7 @@ namespace tub {
 	};
 
 	using filtration_config = utils::fixed_vector<filtration_schedule_entry, 4>;
-    using setpoint_config = utils::fixed_vector<int, 4>;
+    using setpoint_config = utils::fixed_vector<float, 4>;
 
 	// Represents the permanent unit settings. These are stored in EEPROM and re-loaded when the
 	// controller starts.
@@ -23,10 +23,10 @@ namespace tub {
 		filtration_config filtration_schedule;
 	};
 
-	filtration_config sanitse_filtration_config(filtration_config schedule);
+	filtration_config sanitise_filtration_config(filtration_config schedule);
 
-	const filtration_config* next_filtration_job(
-            const filtration_config* first,
-            const filtration_config* last,
-            int& seconds_util_due);
+	const filtration_schedule_entry* next_filtration_job(
+            const filtration_schedule_entry* first,
+            const filtration_schedule_entry* last,
+            int& seconds_until_due);
 }

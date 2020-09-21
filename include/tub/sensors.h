@@ -1,12 +1,12 @@
 #pragma once
 #include <deque>
-#include "tub/hardware/unipi_device.h"
+#include "tub/hardware/unipi.h"
 
 namespace tub
 {
 	class sensors {
 	public:
-		sensors(hardware::unipi_device& unipi);
+		sensors(hardware::unipi& unipi);
 
 		bool ready() const;
 		bool flow_detected() const;
@@ -20,7 +20,7 @@ namespace tub
 	private:
 		static constexpr int max_samples = 16;
 
-		hardware::unipi_device* unipi;
+		hardware::unipi* unipi;
 		float temp_readings[max_samples];
 		float overheat_readings[max_samples];
 		bool flow_readings[max_samples];

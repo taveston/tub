@@ -59,7 +59,7 @@ void print_flags(Enum state, std::initializer_list<std::pair<Enum, const char*>>
     }
 }
 
-void print(input_state_flags state) {
+void print(input_flags state) {
     print_flags(state, {
         { flow_active_normal, "flow_active_normal" },
         { flow_active_rapid, "flow_active_rapid" },
@@ -123,7 +123,7 @@ int print_config(const controller_config& config, string_view field = "")
         } },
         { "config.filtration_schedule", [](auto config){
             bool first = true;
-            for (auto& entry : config.filtration_chedule) {
+            for (auto& entry : config.filtration_schedule) {
                 if (first) {
                     printf("(%i,%i)", entry.start_time, entry.duration);
                     first = false;
@@ -131,7 +131,7 @@ int print_config(const controller_config& config, string_view field = "")
                     printf(",(%i,%i)", entry.start_time, entry.duration);
                 }
             }
-        },
+        } },
 	});
 }
 

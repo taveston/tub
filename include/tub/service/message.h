@@ -33,8 +33,8 @@ namespace tub::service
         service_command command;
 		service_object object;
         union {
-            tub_config config;
-            tub_controls controls;
+            controller_config config;
+            user_controls controls;
         } data = {};
     };
 

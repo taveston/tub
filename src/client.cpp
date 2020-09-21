@@ -67,7 +67,7 @@ void client::shutdown_server()
 	});
 }
 
-user_config client::configuration()
+controller_config client::configuration()
 {
 	return connection().send_message({
         .command = service_command::read,
@@ -107,7 +107,7 @@ user_controls client::controls()
 	}).data.controls;
 }
 
-user_config client::configure(user_config config)
+controller_config client::configure(controller_config config)
 {
 	service_command_message msg = {
 		.command = service_command::write,

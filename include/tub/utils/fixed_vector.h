@@ -7,30 +7,31 @@ namespace tub::utils
     public:
 		static constexpr int max_count = Max;
 
-		template <class ... T>
-		explicit constexpr fixed_vector(T ... values)
-			: values { values... }, count(sizeof...(T))
+		template <class ... U>
+		constexpr fixed_vector(U ... values)
+			: values { values... }, count(sizeof...(U))
 		{
-            static_assert(sizeof...(T) < max_count, "too many entries");
+            static_assert(sizeof...(U) < max_count, "too many entries");
 		}
 
-		explicit constexpr fixed_vector(std::size_t count, T init = {})
+		T& operator[](int index)
 		{
-            static_assert(count < max_count, "too many entries");
-
-            for (auto& entry : this) {
-                entry = init;
-            }
+			return *(begin() + index);
 		}
 
-        const T* begin() const
+		constexpr const T& operator[](int index) const
+		{
+			return *(begin() + index);
+		}
+
+        constexpr const T* begin() const
         {
             return &values[0];
         }
 
-        T const * end()
+        constexpr T const * end() const
         {
-            return begin() + count();
+            return begin() + size();
         }
 
         T* begin()
@@ -40,7 +41,7 @@ namespace tub::utils
 
         T* end()
         {
-            return begin() + count();
+            return begin() + size();
         }
 
         int size() const
@@ -70,7 +71,6 @@ namespace tub::utils
         }
 
     private:
-		filtration_schedule_entry entries[max_count];
         T values[max_count] = { };
 		int count = 0;
     };
