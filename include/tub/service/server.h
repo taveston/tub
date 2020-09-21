@@ -2,9 +2,9 @@
 #include <mutex>
 #include <optional>
 #include "tub/hardware/unipi_device.h"
-#include "tub/controller/logic_controller.h"
-#include "tub/controller/relay_controller.h"
-#include "tub/controller/tub_sensors.h"
+#include "tub/controller.h"
+#include "tub/relays.h"
+#include "tub/sensors.h"
 #include "message.h"
 
 namespace tub::service

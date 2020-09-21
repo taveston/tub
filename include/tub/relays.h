@@ -9,7 +9,7 @@ namespace tub
 	 */
 	class relays {
 	public:
-		relays(unipi_device& unipi);
+		relays(hardware::unipi_device& unipi);
 
 		bool heater_active() const;
 		bool circulation_active() const;
@@ -24,6 +24,6 @@ namespace tub
 		void activate_lights(bool value);
 
 	private:
-		unipi_device* unipi;
+		hardware::unipi_device* unipi;
 	};
 }

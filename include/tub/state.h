@@ -1,4 +1,5 @@
 #pragma once
+#include <limits>
 #include "tub/utils/flags_enum.h"
 
 namespace tub
@@ -16,8 +17,8 @@ namespace tub
 	inline constexpr input_state_flags sensors_ready(0x20);
 
 	struct device_faults : utils::flags_enum<device_faults> {
-		constexpr device_fault_flags(underlying_type value) : flags_enum(value) { }
-		constexpr device_fault_flags() : flags_enum(0) { }
+		constexpr device_faults(underlying_type value) : flags_enum(value) { }
+		constexpr device_faults() : flags_enum(0) { }
 	};
 
 	// No flow is detected some time after switching on the circulation pump, indicating that
@@ -41,7 +42,7 @@ namespace tub
 	// problem!
 	inline constexpr device_faults critcial_overheat_fault(0x08);
 
-	struct output_flags : utils::flags_enum<logic_state> {
+	struct output_flags : utils::flags_enum<output_flags> {
 		constexpr output_flags(underlying_type value) : flags_enum(value) { }
 		constexpr output_flags() : flags_enum(0) { }
 	};
@@ -165,10 +166,10 @@ namespace tub
 
 	};
 
-	struct controler_output_state {
+	struct controller_output_state {
 		float target_temperature =  0.0f;
 
-		fault_state_flags faults;
+		device_faults faults;
 
 		output_flags flags;
 	};
@@ -211,5 +212,5 @@ namespace tub
 	// The number of seconds after activating the circulation pump before setting a no flow fault
 	constexpr int flow_switch_open_delay() { return 10; }
 
-	constexpr int null_timeout() { return numeric_limits<int>::max(); }
+	constexpr int null_timeout() { return std::numeric_limits<int>::max(); }
 }

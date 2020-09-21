@@ -4,8 +4,8 @@
 #include <optional>
 
 #include "state.h"
-#include "relay_controller.h"
-#include "tub_sensors.h"
+#include "relays.h"
+#include "sensors.h"
 
 namespace tub
 {
@@ -13,7 +13,7 @@ namespace tub
 	public:
 		using status_callback = std::function<void(notification_type)>;
 
-		controller(relay_controller& relays, tub_sensors& sensors);
+		controller(tub::relays& relays, tub::sensors& sensors);
 
 		// Gets the current configuration.
 		tub_config configuration() const noexcept;
@@ -36,10 +36,10 @@ namespace tub
 		void update();
 
 	private:
-		void send_notifications(const controler_output_state& new_state) const;
+		void send_notifications(const controller_output_state& new_state) const;
 		void notify(notification_type status) const;
 
-		void commit_update(const controler_output_state& new_state);
+		void commit_update(const controller_output_state& new_state);
 		void update_relays();
 		void reset_timeout() noexcept;
 		void clear_timeout() noexcept;

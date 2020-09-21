@@ -6,7 +6,7 @@ namespace tub
 {
 	class sensors {
 	public:
-		sensors(unipi_device& unipi);
+		sensors(hardware::unipi_device& unipi);
 
 		bool ready() const;
 		bool flow_detected() const;
@@ -20,7 +20,7 @@ namespace tub
 	private:
 		static constexpr int max_samples = 16;
 
-		unipi_device* unipi;
+		hardware::unipi_device* unipi;
 		float temp_readings[max_samples];
 		float overheat_readings[max_samples];
 		bool flow_readings[max_samples];
