@@ -20,8 +20,10 @@ namespace tub::service
 
 	enum class service_object : int {
         config,
-        status,
-        controls
+        controls,
+		input,
+		output,
+		timers
     };
 
 	struct service_command_message {
@@ -30,28 +32,35 @@ namespace tub::service
         union {
             tub_config config;
             tub_controls controls;
-	    int value;
         } data = {};
     };
 
 	struct service_response_message {
 		service_result_code result;
         union {
-            tub_status status;
             tub_config config;
             tub_controls controls;
+			controller_input_state input;
+			controller_timer_state timers;
+			controller_output_state output;
         } data = { };
 
         service_response_message(service_result_code result = service_result_code::ok)
             : result(result) { }
-
-        service_response_message(tub_status status)
-            : result(service_result_code::ok), data{ .status = status } { }
 
         service_response_message(tub_config config)
             : result(service_result_code::ok), data{.config = config} { }
 
         service_response_message(tub_controls controls)
             : result(service_result_code::ok), data{.controls = controls} { }
+
+        service_response_message(controller_input_state state)
+            : result(service_result_code::ok), data{ .input = state } { }
+
+        service_response_message(controller_output_state state)
+            : result(service_result_code::ok), data{ .output = state } { }
+
+        service_response_message(controller_timer_state state)
+            : result(service_result_code::ok), data{ .timers = state } { }
     };
 }

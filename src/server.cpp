@@ -20,25 +20,25 @@ namespace {
     {
         switch (type) {
             case notification_type::fault:
-                return "fault";
+                return "controller: fault";
 
             case notification_type::heat_requested:
-                return "heat requested";
+                return "controller: heat requested";
 
             case notification_type::heat_supplied:
-                return "heat supplied";
+                return "controller: heat supplied";
 
             case notification_type::ready:
-                return "ready";
+                return "controller: ready";
 
             case notification_type::timeout:
-                return "timeout";
+                return "controller: timeout";
 
             case notification_type::pump_activation:
-                return "pump activiated";
+                return "controller: pump activiated";
 
             case notification_type::jet_activation:
-                return "jets activiated";
+                return "controller: jets activiated";
 
             default:
                 return nullptr;
@@ -53,7 +53,7 @@ server::server()
         if (msg) {
             syslog(LOG_NOTICE, "%s", msg);
         } else {
-            syslog(LOG_NOTICE, "controller notification %i", static_cast<int>(type));
+            syslog(LOG_NOTICE, "controller: notification type %i", static_cast<int>(type));
         }
     });
 
@@ -80,6 +80,7 @@ server::server()
 
 server::~server()
 {
+	// always try to shut everything down on exit
     relays.activate_heater(false);
     relays.activate_circulation_pump(false);
     relays.activate_high_speed(false);
@@ -104,11 +105,17 @@ service_response_message server::process_message(const service_command_message& 
                 case service_object::config:
                     return { logic.configuration() };
 
-                case service_object::status:
-                    return { logic.status() };
-
                 case service_object::controls:
                     return { logic.controls() };
+
+				case service_object::input:
+                    return { logic.input() };
+
+				case service_object::output:
+                    return { logic.output() };
+
+				case service_object::timers:
+                    return { logic.timers() };
 
                 default:
                     return { service_result_code::bad_param };

@@ -83,6 +83,30 @@ tub_status client::status()
 	}).data.status;
 }
 
+controler_input_state client::inputs()
+{
+	return connection().send_message({
+        .command = service_command::read,
+        .object = service_object::input
+	}).data.input;
+}
+
+controler_output_state client::outputs()
+{
+	return connection().send_message({
+        .command = service_command::read,
+        .object = service_object::output
+	}).data.output;
+}
+
+controler_timer_state client::timers()
+{
+	return connection().send_message({
+        .command = service_command::read,
+        .object = service_object::timers
+	}).data.timers;
+}
+
 tub_controls client::controls()
 {
 	return connection().send_message({

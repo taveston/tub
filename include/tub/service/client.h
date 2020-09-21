@@ -9,13 +9,12 @@ namespace tub::service
 		void shutdown_server();
 
         tub_config configuration();
-
-        tub_status status();
-
         tub_controls controls();
+		controler_input_state inputs();
+		controler_output_state outputs();
+		controler_timer_state timers();
 
         tub_config configure(tub_config config);
-
         tub_controls control(tub_controls controls);
 	};
 };

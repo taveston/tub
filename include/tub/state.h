@@ -174,17 +174,6 @@ namespace tub
 		output_flags flags;
 	};
 
-	// Encapsulates the current state of the unit and control logic.
-	struct controller_status {
-		// Gets the input state at the last update cycle.
-		controller_input_state inputs;
-
-		controller_timer_state timers;
-
-		// Gets the output state at the last update cycle.
-		controller_output_state outputs;
-	};
-
 	static constexpr tub_controls default_controls() {
 		return {
 			.flow = pump_speed::off,

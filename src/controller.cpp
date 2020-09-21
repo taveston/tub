@@ -144,23 +144,29 @@ controller::controller(relay_controller& relays, tub_sensors& sensors) :
 	clear_timeout();
 }
 
-tub_config controller::configuration() const noexcept
+const tub_config& controller::configuration() const noexcept
 {
     return _config;
 }
 
-tub_status controller::status() const noexcept
-{
-	return {
-		.inputs = _inputs,
-		.timers = relative_timers(_timers)
-		.outputs = _outputs,
-	};
-}
-
-tub_controls controller::controls() const noexcept
+const tub_controls& controller::controls() const noexcept
 {
     return _controls;
+}
+
+const controller_input_state& controller::inputs() const noexcept
+{
+	return _inputs;
+}
+
+const controller_output_state& controller::outputs() const noexcept
+{
+	return _outputs;
+}
+
+controller_timer_state controller::timers() const noexcept
+{
+	return relative_timers(_timers)
 }
 
 void controller::configure(tub_config config) noexcept

@@ -16,13 +16,19 @@ namespace tub
 		controller(tub::relays& relays, tub::sensors& sensors);
 
 		// Gets the current configuration.
-		tub_config configuration() const noexcept;
+		const tub_config& configuration() const noexcept;
 
 		// Gets the current control settings.
-		tub_controls controls() const noexcept;
+		const tub_controls& controls() const noexcept;
 
-		// Gets the controller status at the last update cycle.
-		controller_status status() const noexcept;
+		// Gets the controller input state at the last update cycle.
+		const controler_input_state& inputs() const noexcept;
+
+		// Gets the controller output state at the last update cycle.
+		const controler_output_state& outputs() const noexcept;
+
+		// Gets the current controller timer state.
+		controler_timer_state timers() const noexcept;
 
 		// Modify the permanent configuration settings.
 		void configure(tub_config config) noexcept;
