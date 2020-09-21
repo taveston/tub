@@ -15,9 +15,9 @@ namespace tub::hardware
 	/**
 	 *	Provides direct access to the devices connected through the UniPi add-on board.
 	 */
-	class unipi_device {
+	class unipi {
 	public:
-		unipi_device();
+		unipi();
 
 		/**
 		 *  Returns the number of available digital inputs.

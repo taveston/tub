@@ -86,6 +86,7 @@ void print(output_flags state) {
 		{ activate_rapid_flow, "activate_rapid_flow" },
 		{ activate_jets, "activate_jets," },
 		{ under_temperature, "under_temperature" },
+		{ filtration_cycle, "filtration_cycle" },
     });
 }
 
@@ -104,25 +105,37 @@ int print_object(const T& object, string_view selector, initializer_list<pair<co
     return lines;
 }
 
-int print_config(const tub_config& config, string_view field = "")
+int print_config(const controller_config& config, string_view field = "")
 {
     return print_object(config, field, {
         { "config.control_timeout", [](auto config){ printf("%i", config.control_timeout); } },
         { "config.current_setpoint", [](auto config){ printf("%i", config.current_setpoint); }  },
         { "config.setpoints", [](auto config){
-            for (auto i = 0; i < config.setpoints.count; ++i) {
-                if (i != 0) {
-                    printf(",%.2f", config.setpoints.entries[i]);
+            bool first = true;
+            for (auto& entry : config.setpoints) {
+                if (first) {
+                    printf("%.2f", entry);
+                    first = false;
                 } else {
-                    printf("%.2f", config.setpoints.entries[i]);
+                    printf(",%.2f", entry);
                 }
             }
         } },
-        { "config.filtration_schedule", [](auto config){ printf("?"); } },
+        { "config.filtration_schedule", [](auto config){
+            bool first = true;
+            for (auto& entry : config.filtration_chedule) {
+                if (first) {
+                    printf("(%i,%i)", entry.start_time, entry.duration);
+                    first = false;
+                } else {
+                    printf(",(%i,%i)", entry.start_time, entry.duration);
+                }
+            }
+        },
 	});
 }
 
-int print_controls(const tub_controls& object, string_view field = "")
+int print_controls(const user_controls& object, string_view field = "")
 {
     return print_object(object, field, {
         { "controls.flow", [](auto obj){ printf("%s", format_pump_speed(obj.flow)); } },
@@ -269,12 +282,8 @@ setpoint_config parse_setpoints(string_view value)
 
 	size_t next;
 	do {
-		if (setpoints.count >= setpoint_config::max_count) {
-			exit_failure("invalid field");
-		}
-
 		next = value.find_first_of(",");
-		setpoints.entries[setpoints.count++] = parse_float(value.substr(0, next));
+		setpoints.push_back(parse_float(value.substr(0, next)));
 
 		if (next != string_view::npos) {
 			value.remove_prefix(next + 1);
@@ -285,7 +294,54 @@ setpoint_config parse_setpoints(string_view value)
 	return setpoints;
 }
 
-tub_controls set_field(tub_controls object, string_view field, string_view value) {
+
+filtration_schedule_entry parse_filtration_schedule_entry(string_view value, size_t& next)
+{
+    if (value.empty() || value.front() != '(') {
+        exit_failure("invalid filtration config");
+    }
+    value.remove_prefix(1);
+
+    next = value.find_first_of(",");
+    if (next == string_view::npos) {
+		exit_failure("invalid filtration config");
+    }
+
+    auto time = parse_int(value.substr(0, next));
+
+    value.remove_prefix(next + 1);
+    next = value.find_first_of(")");
+    if (next == string_view::npos) {
+		exit_failure("invalid filtration config");
+    }
+
+    auto duration = parse_int(value.substr(0, next++));
+    return {
+        .start_time = time,
+        .duration = duration,
+    };
+}
+
+filtration_config parse_filtration_schedule(string_view value)
+{
+	filtration_config config;
+	size_t next;
+	do {
+        auto entry = parse_filtration_schedule_entry(value, next);
+        config.push_back(entry);
+        value.remove_prefix(next + 1);
+		next = value.find_first_of(",");
+
+		if (next != string_view::npos) {
+			value.remove_prefix(next + 1);
+		}
+	}
+	while (next != string_view::npos);
+
+	return config;
+}
+
+user_controls set_field(user_controls object, string_view field, string_view value) {
     if (field == "flow"sv) {
         object.flow = parse_pump_speed(value);
     } else if (field == "jets"sv) {
@@ -296,7 +352,7 @@ tub_controls set_field(tub_controls object, string_view field, string_view value
     return object;
 }
 
-tub_config set_field(tub_config object, string_view field, string_view value)
+controller_config set_field(controller_config object, string_view field, string_view value)
 {
     if (field == "control_timeout"sv) {
         object.control_timeout = parse_int(value);

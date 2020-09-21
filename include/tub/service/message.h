@@ -1,4 +1,7 @@
 #pragma once
+#include "tub/user_controls.h"
+#include "tub/controller_config.h"
+#include "tub/controller_state.h"
 
 namespace tub::service
 {
@@ -38,8 +41,8 @@ namespace tub::service
 	struct service_response_message {
 		service_result_code result;
         union {
-            tub_config config;
-            tub_controls controls;
+            controller_config config;
+            user_controls controls;
 			controller_input_state input;
 			controller_timer_state timers;
 			controller_output_state output;
@@ -48,10 +51,10 @@ namespace tub::service
         service_response_message(service_result_code result = service_result_code::ok)
             : result(result) { }
 
-        service_response_message(tub_config config)
+        service_response_message(controller_config config)
             : result(service_result_code::ok), data{.config = config} { }
 
-        service_response_message(tub_controls controls)
+        service_response_message(user_controls controls)
             : result(service_result_code::ok), data{.controls = controls} { }
 
         service_response_message(controller_input_state state)
