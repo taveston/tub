@@ -122,7 +122,7 @@ namespace {
 			output.flags |= under_temperature;
 		}
 
-        if (heat_required || timers.since_heat_stopped < heater_cooldown_time()) {
+        if (heat_required || timers.since_heater_active < heater_cooldown_time()) {
             output.flags |= activate_flow;
         }
 
@@ -284,7 +284,7 @@ void controller::commit_update(const controller_output_state& new_output, clock:
         notify(notification_type::jet_activation);
     }
 
-	auto now = static_cast<int>(duration_cast<seconds>(now.time_since_epoch()).count());
+	auto now = static_cast<int>(duration_cast<seconds>(time.time_since_epoch()).count());
     if (set_flags & activate_flow) {
 		_timers.since_flow_started = now;
 		_timers.since_flow_stopped = controller_timer_state::none();
@@ -296,7 +296,7 @@ void controller::commit_update(const controller_output_state& new_output, clock:
     }
 
     if (new_output.flags & activate_heater) {
-		_timers.since_heat_stopped = now;
+		_timers.since_heater_active = now;
     }
 
 	_outputs = new_output;

@@ -163,7 +163,7 @@ int print_timers(const controller_timer_state& object, string_view field = "")
         { "status.until_timeout", [](auto obj){ print_duration(obj.until_timeout); } },
         { "status.since_flow_started", [](auto obj){ print_duration(obj.since_flow_started); } },
         { "status.since_flow_stopped", [](auto obj){ print_duration(obj.since_flow_stopped); } },
-        { "status.since_heat_stopped", [](auto obj){ print_duration(obj.since_heat_stopped); } },
+        { "status.since_heater_active", [](auto obj){ print_duration(obj.since_heater_active); } },
         { "status.until_next_filtration_cycle", [](auto obj){ print_duration(obj.until_next_filtration_cycle); } },
         { "status.next_cycle_duration", [](auto obj){ printf("%i", obj.next_cycle_duration); } },
 	});
