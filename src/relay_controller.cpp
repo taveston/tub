@@ -27,7 +27,7 @@ bool relay_controller::circulation_active() const
 
 bool relay_controller::high_speed_active() const
 {
-	return !unipi->relay_state(speed_relay);
+	return unipi->relay_state(speed_relay);
 }
 
 bool relay_controller::jets_active() const
