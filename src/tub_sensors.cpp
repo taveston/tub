@@ -92,10 +92,10 @@ namespace {
         return total / count;
     }
 
-    float temp_from_voltage(float voltage)
+    float temp_from_voltage(float voltage, float b = 3455.0f)
     {
         float resistance = resistance_from_voltage(voltage);
-        return temp_from_resistance(resistance);
+        return temp_from_resistance(resistance, b);
     }
 }
 
