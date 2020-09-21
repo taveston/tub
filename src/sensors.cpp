@@ -114,7 +114,7 @@ sensors::sensors(unipi_device& unipi) :
 
 bool sensors::ready() const
 {
-	return sample_index >= max_samples;
+	return sample_index >= max_samples * 5;
 }
 
 bool sensors::flow_detected() const

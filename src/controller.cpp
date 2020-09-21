@@ -20,11 +20,16 @@ namespace {
 	{
 		auto relative_seconds = [t = time.time_since_epoch()](int seconds_since_epoch)
 		{
+			if (seconds_since_epoch == null_timeout()) {
+				return null_timeout();
+			}
 			return static_cast<int>(duration_cast<seconds>(t - seconds(seconds_since_epoch)).count());
 		};
 
+		auto since_timeout = relative_seconds(epoch_offsets.until_timeout);
+
 		return {
-			.until_timeout = relative_seconds(epoch_offsets.until_timeout),
+			.until_timeout = since_timeout == null_timeout() ? since_timeout : -since_timeout,
 			.since_flow_started = relative_seconds(epoch_offsets.since_flow_started),
 			.since_flow_stopped = relative_seconds(epoch_offsets.since_flow_stopped)
 		};
@@ -109,7 +114,8 @@ namespace {
 		output.faults = check_faults(inputs, timers);
 		output.target_temperature = config.setpoints.entries[config.current_setpoint];
 
-		bool heat_required = inputs.intake_temperature < output.target_temperature;
+		bool heat_required = (inputs.flags & sensors_ready) &&
+			inputs.intake_temperature < output.target_temperature;
 
 		if (heat_required) {
 			output.flags |= under_temperature;
@@ -145,6 +151,9 @@ controller::controller(tub::relays& relays, tub::sensors& sensors) :
 	_sensors(&sensors)
 {
 	clear_timeout();
+
+	_timers.since_flow_started = null_timeout();
+	_timers.since_flow_stopped = null_timeout();
 }
 
 controller::~controller() = default;
@@ -208,12 +217,10 @@ void controller::configure(tub_config config) noexcept
 void controller::control(tub_controls controls) noexcept
 {
     if (_controls.flow == pump_speed::off && controls.flow != pump_speed::off) {
-        notify(notification_type::pump_activation);
         reset_timeout();
     }
 
     if (_controls.jets == pump_speed::off && controls.jets != pump_speed::off) {
-        notify(notification_type::jet_activation);
         reset_timeout();
     }
 
@@ -276,8 +283,13 @@ void controller::commit_update(const controller_output_state& new_output, clock:
     }
 
     if (set_flags & activate_flow) {
+        notify(notification_type::pump_activation);
 		_timers.since_flow_started = duration_cast<seconds>(time.time_since_epoch()).count();
 		_timers.since_flow_stopped = null_timeout();
+    }
+
+    if (set_flags & activate_jets) {
+        notify(notification_type::jet_activation);
     }
 
     if (cleared_flags & activate_flow) {
