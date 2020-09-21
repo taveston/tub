@@ -159,15 +159,23 @@ namespace tub
 		static constexpr int none() { return std::numeric_limits<int>::max(); }
 
 		// The amount of time remaining in seconds before the control settings are reverted.
-		int until_timeout = 0;
+		int until_timeout = none();
 
 		// The amount of time in seconds since the flow pump was started.
-		int since_flow_started = 0;
+		int since_flow_started = none();
 
 		// The amount of time in seconds since the flow pump was stopped.
-		int since_flow_stopped = 0;
+		int since_flow_stopped = none();
 
-		int until_next_filtration_cycle = 0;
+		// The amount of time in seconds since the heater was stopped.
+		int since_heater_active = none();
+
+		// The amount of time until the next filtration cycle starts. This will be negative while
+		// the cycle is running.
+		int until_next_filtration_cycle = none();
+
+		// The duration of the next filtration cycle.
+		int next_cycle_duration = 0;
 	};
 
 	struct controller_output_state {
@@ -204,4 +212,7 @@ namespace tub
 
 	// The number of seconds after activating the circulation pump before setting a no flow fault
 	constexpr int flow_switch_open_delay() { return 10; }
+
+	// The flow pumps continue to run after the heater is switched off to normalise the heater temp
+	constexpr int heater_cooldown_time() { return 30; }
 }

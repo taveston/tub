@@ -114,6 +114,7 @@ namespace {
 		output.faults = check_faults(inputs, timers);
 		output.target_temperature = config.setpoints.entries[config.current_setpoint];
 
+		// temperature controled outputs
 		bool heat_required = (inputs.flags & sensors_ready) &&
 			inputs.intake_temperature < output.target_temperature;
 
@@ -121,7 +122,7 @@ namespace {
 			output.flags |= under_temperature;
 		}
 
-        if (heat_required) {
+        if (heat_required || timers.since_heat_stopped < heater_cooldown_time()) {
             output.flags |= activate_flow;
         }
 
@@ -129,6 +130,7 @@ namespace {
             output.flags |= activate_heater;
         }
 
+		// manual overrides
         if (controls.flow != pump_speed::off) {
             output.flags |= activate_flow;
         }
@@ -150,10 +152,6 @@ controller::controller(tub::relays& relays, tub::sensors& sensors) :
 	_relays(&relays),
 	_sensors(&sensors)
 {
-	clear_timeout();
-
-	_timers.since_flow_started = controller_timer_state::none();
-	_timers.since_flow_stopped = controller_timer_state::none();
 }
 
 controller::~controller() = default;
@@ -282,18 +280,23 @@ void controller::commit_update(const controller_output_state& new_output, clock:
         notify(notification_type::fault);
     }
 
-    if (set_flags & activate_flow) {
-		_timers.since_flow_started = duration_cast<seconds>(now.time_since_epoch()).count();
-		_timers.since_flow_stopped = controller_timer_state::none();
-    }
-
     if (set_flags & activate_jets) {
         notify(notification_type::jet_activation);
     }
 
+	auto now = static_cast<int>(duration_cast<seconds>(now.time_since_epoch()).count());
+    if (set_flags & activate_flow) {
+		_timers.since_flow_started = now;
+		_timers.since_flow_stopped = controller_timer_state::none();
+    }
+
     if (cleared_flags & activate_flow) {
-        _timers.since_flow_stopped = duration_cast<seconds>(now.time_since_epoch()).count();
+        _timers.since_flow_stopped = now;
 		_timers.since_flow_started = controller_timer_state::none();
+    }
+
+    if (new_output.flags & activate_heater) {
+		_timers.since_heat_stopped = now;
     }
 
 	_outputs = new_output;

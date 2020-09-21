@@ -107,7 +107,7 @@ int print_object(const T& object, string_view selector, initializer_list<pair<co
 int print_config(const tub_config& config, string_view field = "")
 {
     return print_object(config, field, {
-        { "config.control_timeout", [](auto config){ printf("%is", config.control_timeout); } },
+        { "config.control_timeout", [](auto config){ printf("%i", config.control_timeout); } },
         { "config.current_setpoint", [](auto config){ printf("%i", config.current_setpoint); }  },
         { "config.setpoints", [](auto config){
             for (auto i = 0; i < config.setpoints.count; ++i) {
@@ -163,6 +163,9 @@ int print_timers(const controller_timer_state& object, string_view field = "")
         { "status.until_timeout", [](auto obj){ print_duration(obj.until_timeout); } },
         { "status.since_flow_started", [](auto obj){ print_duration(obj.since_flow_started); } },
         { "status.since_flow_stopped", [](auto obj){ print_duration(obj.since_flow_stopped); } },
+        { "status.since_heat_stopped", [](auto obj){ print_duration(obj.since_heat_stopped); } },
+        { "status.until_next_filtration_cycle", [](auto obj){ print_duration(obj.until_next_filtration_cycle); } },
+        { "status.next_cycle_duration", [](auto obj){ printf("%i", obj.next_cycle_duration); } },
 	});
 }
 
