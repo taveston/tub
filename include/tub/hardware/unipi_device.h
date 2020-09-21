@@ -8,7 +8,7 @@
 #include "mcp23008.h"
 #include "eeprom_24c02c.h"
 
-namespace tub
+namespace tub::hardware
 {
 	constexpr int unipi_all = -1;
 

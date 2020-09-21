@@ -2,7 +2,7 @@
 #include <cstdint>
 #include "tub/hardware/gpio.h"
 
-namespace tub
+namespace tub::hardware
 {
 	class eeprom_24c02c {
 	public:

@@ -2,7 +2,7 @@
 #include <cstdint>
 #include "tub/hardware/gpio.h"
 
-namespace tub
+namespace tub::hardware
 {
 	constexpr std::uint_fast8_t mcp23008_register_iodir = 0x00;
 	constexpr std::uint_fast8_t mcp23008_register_ipol = 0x01;

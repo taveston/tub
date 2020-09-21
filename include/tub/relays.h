@@ -7,9 +7,9 @@ namespace tub
 	 * Provides direct control over the hot tub relays, which control the on-off state of the
 	 * heater, pumps and other devices.
 	 */
-	class relay_controller {
+	class relays {
 	public:
-		relay_controller(unipi_device& unipi);
+		relays(unipi_device& unipi);
 
 		bool heater_active() const;
 		bool circulation_active() const;

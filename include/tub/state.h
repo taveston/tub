@@ -3,55 +3,54 @@
 
 namespace tub
 {
-	struct device_state : flags_enum<device_state> {
-		constexpr device_state(underlying_type value) : flags_enum(value) { }
-		constexpr device_state() : flags_enum(0) { }
+	struct input_state_flags : utils::flags_enum<input_state_flags> {
+		constexpr input_state_flags(underlying_type value) : flags_enum(value) { }
+		constexpr input_state_flags() : flags_enum(0) { }
 	};
 
-	inline constexpr device_state flow_detected = device_state(0x01); 
-	inline constexpr device_state heater(0x02);
-	inline constexpr device_state jet_pumps(0x04);
-	inline constexpr device_state flow_normal(0x08);
-	inline constexpr device_state flow_rapid(0x10);
-	inline constexpr device_state flow_pump = flow_normal | flow_rapid;
-	inline constexpr device_state under_temperature(0x20);
+	inline constexpr input_state_flags flow_detected(0x01);
+	inline constexpr input_state_flags heater_active(0x02);
+	inline constexpr input_state_flags jets_active(0x04);
+	inline constexpr input_state_flags flow_active_normal(0x08);
+	inline constexpr input_state_flags flow_active_rapid(0x10);
+	inline constexpr input_state_flags sensors_ready(0x20);
 
-	struct fault_state : flags_enum<fault_state> {
-		constexpr fault_state(underlying_type value) : flags_enum(value) { }
-		constexpr fault_state() : flags_enum(0) { }
+	struct device_faults : utils::flags_enum<device_faults> {
+		constexpr device_fault_flags(underlying_type value) : flags_enum(value) { }
+		constexpr device_fault_flags() : flags_enum(0) { }
 	};
 
 	// No flow is detected some time after switching on the circulation pump, indicating that
 	// circulation pump is not functioning or the flow switch is stuck open. The heater will
 	// not activate in this state.
-	inline constexpr fault_state no_flow_fault(0x01);
+	inline constexpr device_faults no_flow_fault(0x01);
 
 	// Flow is detected some time after the circulation pump was switched off, indicating that
 	// the flow switch is stuck shut, or the circulation pump is running when it should not be.
-	inline constexpr fault_state flow_switch_fault(0x02);
+	inline constexpr device_faults flow_switch_fault(0x02);
 
 	// The temperature measured at the heating element has exceeded the maximum allowed value.
 	// The heater will not activate in this state. This could happen if the ambient temperature
 	// is very high, or if water is not flowing through the heater while it is switched on. The
 	// flow switch should prevent this from happening unless both it and the circulation
 	// pump have failed, or the heater is jammed on.
-	inline constexpr fault_state overheat_fault(0x04);
+	inline constexpr device_faults overheat_fault(0x04);
 
 	// The temperature measured at the heating element has significantly exceeded the maximum
 	// allowed value. It is very likely the heater is jammed. This is an extremely serious
-	// problem and power should be shut off immediately!
-	inline constexpr fault_state heater_jam(0x08);
+	// problem!
+	inline constexpr device_faults critcial_overheat_fault(0x08);
 
-	struct logic_state : flags_enum<logic_state> {
-		constexpr logic_state(underlying_type value) : flags_enum(value) { }
-		constexpr logic_state() : flags_enum(0) { }
+	struct output_flags : utils::flags_enum<logic_state> {
+		constexpr output_flags(underlying_type value) : flags_enum(value) { }
+		constexpr output_flags() : flags_enum(0) { }
 	};
 
-	inline constexpr logic_state require_heat(0x01);
-	inline constexpr logic_state require_normal_flow(0x02);
-	inline constexpr logic_state require_rapid_flow(0x04);
-	inline constexpr logic_state require_flow = require_normal_flow | require_rapid_flow;
-	inline constexpr logic_state require_jets(0x08);
+	inline constexpr output_flags activate_heater(0x01);
+	inline constexpr output_flags activate_flow(0x02);
+	inline constexpr output_flags activate_rapid_flow(0x04);
+	inline constexpr output_flags activate_jets(0x08);
+	inline constexpr output_flags under_temperature(0x10);
 
 	enum class notification_type : int {
 		// A fault has occurred and can be read from the status mask.
@@ -89,7 +88,7 @@ namespace tub
 		pump_speed jets;
 
 		inline friend bool operator==(tub_controls a, tub_controls b) {
-			return a.flow == b.flow && a.jets == b.jets; 
+			return a.flow == b.flow && a.jets == b.jets;
 		}
 
 		inline friend bool operator!=(tub_controls a, tub_controls b) {
@@ -111,23 +110,23 @@ namespace tub
 		filtration_schedule_entry entries[max_count];
 		int count = 0;
 
-	template <class ... T>
-	constexpr filtration_config(T ... values) 
-		: entries{ values... }, count(sizeof...(T))
-	{
-	}
+		template <class ... T>
+		constexpr filtration_config(T ... values)
+			: entries{ values... }, count(sizeof...(T))
+		{
+		}
 	};
 
 	struct setpoint_config {
 		static constexpr int max_count = 4;
 		float entries[max_count];
 		int count = 0;
-	
-	template <class ... T>
-	constexpr setpoint_config(T ... values) 
-		: entries{ values... }, count(sizeof...(T))
-	{
-	}
+
+		template <class ... T>
+		constexpr setpoint_config(T ... values)
+			: entries{ values... }, count(sizeof...(T))
+		{
+		}
 	};
 
 	// Represents the permanent unit settings. These are stored in EEPROM and re-loaded when the
@@ -140,22 +139,23 @@ namespace tub
 		filtration_config filtration_schedule;
 	};
 
-	// Encapsulates the current state of the unit and control logic.
-	struct tub_status {
-	// Temperature measured at the circulation pump inlet in degrees centigrade
-	float intake_temperature = 0.0f;
+	struct controller_input_state {
+		// Temperature measured at the circulation pump inlet in degrees centigrade
+		float intake_temperature = 0.0f;
 
-	// Temperature measured at the heater outlet in millidegrees centigrade
-	float heater_temperature = 0.0f;
+		// Temperature measured at the heater outlet in millidegrees centigrade
+		float heater_temperature = 0.0f;
 
 		float temp_sensor_voltage = 0.0f;
 
 		float overheat_sensor_voltage = 0.0f;
 
-	float current_setpoint = 0.0f;
+		input_state_flags flags;
+	};
 
-	// The amount of time remaining in seconds before the control settings are reverted.
-		int pump_timeout = 0;
+	struct controller_timer_state {
+		// The amount of time remaining in seconds before the control settings are reverted.
+		int until_timeout = 0;
 
 		// The amount of time in seconds since the flow pump was started.
 		int since_flow_started = 0;
@@ -163,11 +163,25 @@ namespace tub
 		// The amount of time in seconds since the flow pump was stopped.
 		int since_flow_stopped = 0;
 
-		device_state device;
-		fault_state faults;
-		logic_state logic;
+	};
 
-	bool sensors_ready = false;
+	struct controler_output_state {
+		float target_temperature =  0.0f;
+
+		fault_state_flags faults;
+
+		output_flags flags;
+	};
+
+	// Encapsulates the current state of the unit and control logic.
+	struct controller_status {
+		// Gets the input state at the last update cycle.
+		controller_input_state inputs;
+
+		controller_timer_state timers;
+
+		// Gets the output state at the last update cycle.
+		controller_output_state outputs;
 	};
 
 	static constexpr tub_controls default_controls() {
@@ -187,13 +201,15 @@ namespace tub
 	}
 
 	constexpr float minimum_temperature() { return 7.0f; }
-	constexpr float maximum_temperature() { return 42.0f; }
+	constexpr float maximum_temperature() { return 41.0f; }
 	constexpr float overheat_temperature() { return 44.0f; }
-	constexpr float critical_temperature() { return 47.0f; }
+	constexpr float critical_temperature() { return 46.0f; }
 
 	// The number of seconds after activating the circulation pump before setting a no flow fault
 	constexpr int flow_switch_close_delay() { return 10; }
 
 	// The number of seconds after activating the circulation pump before setting a no flow fault
 	constexpr int flow_switch_open_delay() { return 10; }
+
+	constexpr int null_timeout() { return numeric_limits<int>::max(); }
 }

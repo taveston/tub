@@ -4,9 +4,9 @@
 
 namespace tub
 {
-	class tub_sensors {
+	class sensors {
 	public:
-		tub_sensors(unipi_device& unipi);
+		sensors(unipi_device& unipi);
 
 		bool ready() const;
 		bool flow_detected() const;

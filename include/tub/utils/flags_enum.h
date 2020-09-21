@@ -1,6 +1,6 @@
 #pragma once
 
-namespace tub {
+namespace tub::utils {
 	template <class EnumType, class Underlying = int>
 	class flags_enum {
 	private:

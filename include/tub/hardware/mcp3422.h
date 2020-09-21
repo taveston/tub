@@ -2,7 +2,7 @@
 #include <cstdint>
 #include "tub/hardware/gpio.h"
 
-namespace tub {
+namespace tub::hardware {
 	constexpr std::uint_fast8_t mcp3422_ready_mask = 0x80;
 	constexpr std::uint_fast8_t mcp3422_channel_mask = 0x60;
 	constexpr std::uint_fast8_t mcp3422_conversion_mode_mask = 0x10;

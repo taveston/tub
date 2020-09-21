@@ -9,17 +9,20 @@
 
 namespace tub
 {
-	class logic_controller {
+	class controller {
 	public:
 		using status_callback = std::function<void(notification_type)>;
 
-		logic_controller(relay_controller& relays, tub_sensors& sensors);
+		controller(relay_controller& relays, tub_sensors& sensors);
 
+		// Gets the current configuration.
 		tub_config configuration() const noexcept;
 
-		tub_status status() const noexcept;
-
+		// Gets the current control settings.
 		tub_controls controls() const noexcept;
+
+		// Gets the controller status at the last update cycle.
+		controller_status status() const noexcept;
 
 		// Modify the permanent configuration settings.
 		void configure(tub_config config) noexcept;
@@ -27,25 +30,29 @@ namespace tub
 		// Set the current control state.
 		void control(tub_controls controls) noexcept;
 
+		// Subscribe to status updates
 		void subscribe(status_callback callback) noexcept;
 
 		void update();
 
 	private:
-		void send_notifications(const tub_status& old_state, const tub_status& new_state) const;
+		void send_notifications(const controler_output_state& new_state) const;
 		void notify(notification_type status) const;
 
-		void commit_update(tub_status new_state);
-		void set_outputs();
-			void reset_timeout() noexcept;
-			void clear_timeout() noexcept;
+		void commit_update(const controler_output_state& new_state);
+		void update_relays();
+		void reset_timeout() noexcept;
+		void clear_timeout() noexcept;
 		void check_timeout();
 
-		relay_controller* _relays;
-		tub_sensors* _sensors;
+		status_callback _status_change;
+		relays* _relays;
+		sensors* _sensors;
+
 		tub_controls _controls = default_controls();
 		tub_config _config = default_configuration();
-		tub_status _status;
-		status_callback _status_change;
+		controller_input_state _inputs;
+		controller_output_state _outputs;
+		controller_timer_state _timers;
 	};
 }

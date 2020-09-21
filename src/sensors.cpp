@@ -1,4 +1,4 @@
-#include "tub/controller/tub_sensors.h"
+#include "tub/controller/sensors.h"
 #include <algorithm>
 #include <numeric>
 #include <cmath>
@@ -99,7 +99,7 @@ namespace {
     }
 }
 
-tub_sensors::tub_sensors(unipi_device& unipi) :
+sensors::sensors(unipi_device& unipi) :
 	unipi(&unipi)
 {
 	unipi.configure_digital_input(0, true);
@@ -111,37 +111,37 @@ tub_sensors::tub_sensors(unipi_device& unipi) :
 	fill(begin(overheat_readings), end(overheat_readings), 0.0f);
 }
 
-bool tub_sensors::ready() const
+bool sensors::ready() const
 {
 	return sample_index >= max_samples;
 }
 
-bool tub_sensors::flow_detected() const
+bool sensors::flow_detected() const
 {
 	return ready() && count(begin(flow_readings), end(flow_readings), true) >= max(max_samples / 2, 1);
 }
 
-float tub_sensors::water_temperature() const
+float sensors::water_temperature() const
 {
 	return ready() ? temp_from_voltage(temp_sensor_voltage(), 4200)  : 0.0f;
 }
 
-float tub_sensors::heater_temperature() const
+float sensors::heater_temperature() const
 {
 	return ready() ? temp_from_voltage(overheat_sensor_voltage(), 3490) : 0.0f;
 }
 
-float tub_sensors::temp_sensor_voltage() const
+float sensors::temp_sensor_voltage() const
 {
 	return ready() ? average(begin(temp_readings), end(temp_readings)) : 0.0f;
 }
 
-float tub_sensors::overheat_sensor_voltage() const
+float sensors::overheat_sensor_voltage() const
 {
 	return ready() ? average(begin(overheat_readings), end(overheat_readings)) : 0.0f;
 }
 
-void tub_sensors::sample()
+void sensors::sample()
 {
 	flow_readings[sample_index % max_samples] = unipi->digital_input(0);
 	temp_readings[sample_index % max_samples] = unipi->analogue_input(0);

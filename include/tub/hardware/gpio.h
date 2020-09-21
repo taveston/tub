@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <stdexcept>
 
-namespace tub
+namespace tub::hardware
 {
 	class gpio_error : public std::runtime_error {
 	public:
