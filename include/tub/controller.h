@@ -14,6 +14,7 @@ namespace tub
 		using status_callback = std::function<void(notification_type)>;
 
 		controller(tub::relays& relays, tub::sensors& sensors);
+		~controller();
 
 		// Gets the current configuration.
 		const tub_config& configuration() const noexcept;
@@ -22,13 +23,13 @@ namespace tub
 		const tub_controls& controls() const noexcept;
 
 		// Gets the controller input state at the last update cycle.
-		const controler_input_state& inputs() const noexcept;
+		const controller_input_state& inputs() const noexcept;
 
 		// Gets the controller output state at the last update cycle.
-		const controler_output_state& outputs() const noexcept;
+		const controller_output_state& outputs() const noexcept;
 
 		// Gets the current controller timer state.
-		controler_timer_state timers() const noexcept;
+		controller_timer_state timers() const noexcept;
 
 		// Modify the permanent configuration settings.
 		void configure(tub_config config) noexcept;
@@ -45,11 +46,11 @@ namespace tub
 		void send_notifications(const controller_output_state& new_state) const;
 		void notify(notification_type status) const;
 
-		void commit_update(const controller_output_state& new_state);
+		void commit_update(const controller_output_state& new_state, std::chrono::steady_clock::time_point time);
 		void update_relays();
 		void reset_timeout() noexcept;
 		void clear_timeout() noexcept;
-		void check_timeout();
+		void check_timeout(int);
 
 		status_callback _status_change;
 		relays* _relays;

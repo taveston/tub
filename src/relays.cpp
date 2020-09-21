@@ -1,4 +1,4 @@
-#include "tub/controller/relays.h"
+#include "tub/relays.h"
 
 using namespace tub;
 
@@ -10,7 +10,7 @@ namespace {
 	constexpr int lights_relay = 4;
 }
 
-relays::relays(unipi_device& device)
+relays::relays(hardware::unipi_device& device)
 	: unipi(&device)
 {
 }

@@ -1,4 +1,4 @@
-#include "tub/controller/sensors.h"
+#include "tub/sensors.h"
 #include <algorithm>
 #include <numeric>
 #include <cmath>
@@ -6,6 +6,7 @@
 #include <iterator>
 
 using namespace tub;
+using namespace tub::hardware;
 using namespace std;
 
 namespace {

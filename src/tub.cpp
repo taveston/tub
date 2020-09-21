@@ -1,6 +1,7 @@
 #include <unistd.h>
 #include <getopt.h>
 
+#include <algorithm>
 #include <charconv>
 #include <string_view>
 #include <thread>
@@ -71,9 +72,8 @@ void print(input_state_flags state) {
 
 void print(device_faults state) {
     print_flags(state, {
-        { critcial_overheat_fault, "critcial_overheat_fault" },
+        { critical_overheat_fault, "critical_overheat_fault" },
         { flow_switch_fault, "flow_switch_fault" },
-        { heater_jam, "heater_jam" },
         { no_flow_fault, "no_flow_fault" },
         { overheat_fault, "overheat_fault" },
     });
@@ -137,7 +137,7 @@ int print_input(const controller_input_state& object, string_view field = "")
         { "input.heater_temperature", [](auto obj){ printf("%.2f", obj.heater_temperature); } },
         { "input.temp_sensor_voltage", [](auto obj){ printf("%.2f", obj.temp_sensor_voltage); } },
         { "input.overheat_sensor_voltage", [](auto obj){ printf("%.2f", obj.overheat_sensor_voltage); } },
-		{ "input.flags", print(object.flags) }
+		{ "input.flags", [](auto obj) { print(obj.flags); } }
 	});
 }
 
@@ -150,14 +150,15 @@ int print_output(const controller_output_state& object, string_view field = "")
 	});
 }
 
+void print_duration(int value)
+{
+	if (value != null_timeout()) {
+		printf("%i", value);
+	}
+}
+
 int print_timers(const controller_timer_state& object, string_view field = "")
 {
-	auto print_duration = [](int value) {
-		if (value != null_timeout()) {
-			printf("%i", value)
-		}
-	};
-
     return print_object(object, field, {
         { "status.until_timeout", [](auto obj){ print_duration(obj.until_timeout); } },
         { "status.since_flow_started", [](auto obj){ print_duration(obj.since_flow_started); } },
@@ -167,7 +168,7 @@ int print_timers(const controller_timer_state& object, string_view field = "")
 
 int command_get(string_view path, bool watch)
 {
-	const string_view[] valid_paths {
+	const string_view valid_paths[] = {
 		""sv,
 		"config"sv,
 		"controls"sv,
@@ -176,7 +177,7 @@ int command_get(string_view path, bool watch)
 		"timers"sv
 	};
 
-	if (find(begin(valid_paths), end(valid_paths)) == end(valid_paths)) {
+	if (find(begin(valid_paths), end(valid_paths), path) == end(valid_paths)) {
 		exit_failure("invalid get path");
     }
 

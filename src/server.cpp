@@ -109,10 +109,10 @@ service_response_message server::process_message(const service_command_message& 
                     return { logic.controls() };
 
 				case service_object::input:
-                    return { logic.input() };
+                    return { logic.inputs() };
 
 				case service_object::output:
-                    return { logic.output() };
+                    return { logic.outputs() };
 
 				case service_object::timers:
                     return { logic.timers() };

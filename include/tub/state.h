@@ -14,6 +14,7 @@ namespace tub
 	inline constexpr input_state_flags jets_active(0x04);
 	inline constexpr input_state_flags flow_active_normal(0x08);
 	inline constexpr input_state_flags flow_active_rapid(0x10);
+	inline constexpr input_state_flags flow_active = flow_active_normal | flow_active_rapid;
 	inline constexpr input_state_flags sensors_ready(0x20);
 
 	struct device_faults : utils::flags_enum<device_faults> {
@@ -40,7 +41,7 @@ namespace tub
 	// The temperature measured at the heating element has significantly exceeded the maximum
 	// allowed value. It is very likely the heater is jammed. This is an extremely serious
 	// problem!
-	inline constexpr device_faults critcial_overheat_fault(0x08);
+	inline constexpr device_faults critical_overheat_fault(0x08);
 
 	struct output_flags : utils::flags_enum<output_flags> {
 		constexpr output_flags(underlying_type value) : flags_enum(value) { }
