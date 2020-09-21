@@ -361,7 +361,7 @@ controller_config set_field(controller_config object, string_view field, string_
     } else if (field == "setpoints"sv) {
         object.setpoints = parse_setpoints(value);
     } else if (field == "filtration_schedule"sv) {
-        exit_failure("unsupported");
+		object.filtration_schedule = parse_filtration_schedule(value);
     } else if (field == "control_timeout"sv) {
         object.control_timeout = parse_int(value);
     } else {
