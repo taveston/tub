@@ -67,7 +67,7 @@ namespace {
 		return value - celsius_to_kelvin(0);
 	}
 
-	constexpr float temp_from_resistance(float thermistor_resistance)
+	constexpr float temp_from_resistance(float thermistor_resistance, float b = 3455.0f)
 	{
 		// No idea what the specifications of the thermistor are so some wild assumptions are made
 		// here. Online sources suggest spa sensors should have a resistance of 10kΩ at 25°C, so we
@@ -80,7 +80,6 @@ namespace {
 		//
 		constexpr float r0 = 10'000;
 		constexpr float t0 = celsius_to_kelvin(25);
-		constexpr float b = 3455.0f;
 		float result = b / log(thermistor_resistance / (r0 * exp(-b / t0)));
 		return kelvin_to_celsius(result);
 	}
@@ -124,12 +123,12 @@ bool tub_sensors::flow_detected() const
 
 float tub_sensors::water_temperature() const
 {
-	return ready() ? temp_from_voltage(temp_sensor_voltage())  : 0.0f;
+	return ready() ? temp_from_voltage(temp_sensor_voltage(), 4200)  : 0.0f;
 }
 
 float tub_sensors::heater_temperature() const
 {
-	return ready() ? temp_from_voltage(overheat_sensor_voltage()) : 0.0f;
+	return ready() ? temp_from_voltage(overheat_sensor_voltage(), 3490) : 0.0f;
 }
 
 float tub_sensors::temp_sensor_voltage() const
