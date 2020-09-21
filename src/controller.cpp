@@ -8,6 +8,60 @@ using namespace tub;
 namespace {
     using clock = std::chrono::steady_clock;
 
+	filtration_config sanitse_filtration_config(filtration_config schedule)
+	{
+		schedule.count = min(filtration_config::max_count, schedule.count);
+
+		// clamp inputs to sensible values
+		for (int i = 0; i < filtration_config::max_count; ++i) {
+			auto& entry = schedule.entries[i];
+			if (i >= count) {
+				entry.start_time = 0;
+				entry.duration = 0;
+			} else {
+				entry.start_time = clamp(entry.start_time, 0, 60 * 60 * 24);
+				entry.duration = clamp(entry.duration, 0, 60);
+			}
+		}
+
+		auto first = begin(schedule.entries);
+		auto last = first + count;
+
+		// sort by time
+		sort(first, last, [](const auto& a, const auto& b) {
+			return a.start_time < b.start_time;
+		});
+
+		// remove any overlaps
+		auto merge_overlaping_entries = [](auto a, auto b) {
+			return {
+				.start_time = a.start_time,
+				.duration = (b.start_time + b.duration) - a.start_time
+			};
+		};
+
+		auto next = first;
+		while (next != last) {
+			next = adjacent_find(next, last, [](const auto& a, const auto& b) {
+				return a.start_time == b.start_time || a.start_time + a.duration > b.start_time;
+			});
+
+			if (next != last) {
+				*(next + 1) = merge_overlaping_entries(*next, *(next + 1));
+				last = shift_left(next, last, 1);
+				--schedule.count;
+			}
+		}
+	}
+
+	int seconds_since_midnight()
+	{
+		// this is rather horrible
+		time_t now = system_clock::to_time_t(system_clock::now());
+		tm now_tm = *localtime(&now);
+		return (now_tm.tm_hour * 60 * 60) + (now_tm.tm_min * 60) + now_tm.tm_sec;
+	}
+
     constexpr bool heat_available(const controller_input_state& inputs, device_faults faults) noexcept
     {
 		return (
@@ -198,15 +252,13 @@ void controller::configure(tub_config config) noexcept
         setpoint = clamp(setpoint, minimum_temperature(), maximum_temperature());
     }
 
-    config.filtration_schedule.count = min(
-        filtration_config::max_count,
-        config.filtration_schedule.count
-    );
+	config.filtration_schedule = sanitse_filtration_config(config.filtration_schedule);
 
-    for (auto& entry : config.filtration_schedule.entries) {
-        entry.start_time = max(entry.start_time, 0);
-        entry.duration = max(entry.start_time, 0);
-    }
+	// auto time_of_day = seconds_since_midnight();
+	// auto next = find_if(
+	// 		begin(config.filtration_schedule.entries),
+	// 		begin(config.filtration_schedule.entries) + config.filtration_schedule.count,
+	// 		[](const auto& entry) { entry.start_time < time_of_day; });
 
     // TODO: write to EEPROM
     _config = config;
