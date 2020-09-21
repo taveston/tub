@@ -75,15 +75,7 @@ tub_config client::configuration()
 	}).data.config;
 }
 
-tub_status client::status()
-{
-	return connection().send_message({
-        .command = service_command::read,
-        .object = service_object::status
-	}).data.status;
-}
-
-controler_input_state client::inputs()
+controller_input_state client::inputs()
 {
 	return connection().send_message({
         .command = service_command::read,
@@ -91,7 +83,7 @@ controler_input_state client::inputs()
 	}).data.input;
 }
 
-controler_output_state client::outputs()
+controller_output_state client::outputs()
 {
 	return connection().send_message({
         .command = service_command::read,
@@ -99,7 +91,7 @@ controler_output_state client::outputs()
 	}).data.output;
 }
 
-controler_timer_state client::timers()
+controller_timer_state client::timers()
 {
 	return connection().send_message({
         .command = service_command::read,

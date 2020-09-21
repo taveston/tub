@@ -1,4 +1,4 @@
-#include "tub/controller/controller.h"
+#include "tub/controller.h"
 #include <syslog.h>
 
 using namespace std;
@@ -8,36 +8,44 @@ using namespace tub;
 namespace {
     using clock = std::chrono::steady_clock;
 
-    constexpr bool heat_available(const input_state& inputs, fault_state faults) noexcept
+    constexpr bool heat_available(const controller_input_state& inputs, device_faults faults) noexcept
     {
 		return (
-			!(faults & (overheat_fault | critcial_overheat_fault)) &&
+			!(faults & (overheat_fault | critical_overheat_fault)) &&
 			(inputs.flags & flow_detected)
 		);
     }
 
-	constexpr controler_timer_state relative_timers(const controler_timer_state& epoch_offsets, clock::time_point time = clock::now())
+	constexpr controller_timer_state relative_timers(const controller_timer_state& epoch_offsets, clock::time_point time = clock::now())
 	{
-		auto relative_seconds = [auto t = time.time_since_epoch()](int seconds_since_epoch)
+		auto relative_seconds = [t = time.time_since_epoch()](int seconds_since_epoch)
 		{
-			return duration_cast<seconds>(t - seconds(seconds_since_epoch)).count();
+			if (seconds_since_epoch == controller_timer_state::none()) {
+				return controller_timer_state::none();
+			}
+			return static_cast<int>(duration_cast<seconds>(t - seconds(seconds_since_epoch)).count());
 		};
 
+		auto since_timeout = relative_seconds(epoch_offsets.until_timeout);
+
 		return {
-			.pump_timeout = relative_seconds(epoch_offsets.pump_timeout),
+			.until_timeout = since_timeout == controller_timer_state::none() ? since_timeout : -since_timeout,
 			.since_flow_started = relative_seconds(epoch_offsets.since_flow_started),
 			.since_flow_stopped = relative_seconds(epoch_offsets.since_flow_stopped)
 		};
 	}
 
-	constexpr controler_input_state read_inputs(const tub::sensors& sensors, const tub::relays& relays) noexcept
+	controller_input_state read_inputs(const tub::sensors& sensors, const tub::relays& relays) noexcept
 	{
-		controler_input_state state;
-		state.flags.sensors_ready = sensors.ready();
+		controller_input_state state;
         state.intake_temperature = sensors.water_temperature();
         state.heater_temperature = sensors.heater_temperature();
         state.temp_sensor_voltage = sensors.temp_sensor_voltage();
         state.overheat_sensor_voltage = sensors.overheat_sensor_voltage();
+
+        if (sensors.ready()) {
+		    state.flags |= sensors_ready;
+        }
 
         if (sensors.flow_detected()) {
             state.flags |= flow_detected;
@@ -62,42 +70,42 @@ namespace {
 		return state;
 	}
 
-    constexpr fault_state check_faults(
-			const controler_input_state& input,
-			const controler_timer_state& timers) noexcept
+    constexpr device_faults check_faults(
+			const controller_input_state& input,
+			const controller_timer_state& timers) noexcept
 	{
-        fault_state faults;
+        device_faults faults;
 
-        if ((input.flags & flow_active) && !(state.device & flow_detected) &&
-			(timers.since_flow_start > flow_switch_close_delay())
+        if ((input.flags & flow_active) && !(input.flags & flow_detected) &&
+			(timers.since_flow_started > flow_switch_close_delay()))
 		{
 			faults |= no_flow_fault;
 		}
 
-        if (!(input.flags & flow_pump) && (input.flags & flow_detected) &&
+        if (!(input.flags & flow_active) && (input.flags & flow_detected) &&
 			timers.since_flow_stopped > flow_switch_open_delay())
 		{
 			faults |= flow_switch_fault;
         }
 
         if (input.heater_temperature > overheat_temperature() ||
-			input.water_temperature > overheat_temperature())
+			input.intake_temperature > overheat_temperature())
 		{
             faults |= overheat_fault;
         }
 
         if (input.heater_temperature > critical_temperature() ||
-			input.water_temperature > critical_temperature())
+			input.intake_temperature > critical_temperature())
 		{
-            faults |= heater_jam;
+            faults |= critical_overheat_fault;
         }
 
         return faults;
 	}
 
-	constexpr controler_output_state prepare_outputs(
-			const controler_timer_state& inputs,
-			const controler_timer_state& timers,
+	constexpr controller_output_state prepare_outputs(
+			const controller_input_state& inputs,
+			const controller_timer_state& timers,
 			const tub_controls& controls,
 			const tub_config& config)
 	{
@@ -106,7 +114,8 @@ namespace {
 		output.faults = check_faults(inputs, timers);
 		output.target_temperature = config.setpoints.entries[config.current_setpoint];
 
-		bool heat_required = input.intake_temperature < output.target_temperature;
+		bool heat_required = (inputs.flags & sensors_ready) &&
+			inputs.intake_temperature < output.target_temperature;
 
 		if (heat_required) {
 			output.flags |= under_temperature;
@@ -116,7 +125,7 @@ namespace {
             output.flags |= activate_flow;
         }
 
-        if (heat_required && heat_available(inputs, faults)) {
+        if (heat_required && heat_available(inputs, output.faults)) {
             output.flags |= activate_heater;
         }
 
@@ -136,13 +145,18 @@ namespace {
 	}
 }
 
-controller::controller(relay_controller& relays, tub_sensors& sensors) :
+controller::controller(tub::relays& relays, tub::sensors& sensors) :
+	_status_change([](auto) {}),
 	_relays(&relays),
-	_sensors(&sensors),
-	_status_change([](auto) {})
+	_sensors(&sensors)
 {
 	clear_timeout();
+
+	_timers.since_flow_started = controller_timer_state::none();
+	_timers.since_flow_stopped = controller_timer_state::none();
 }
+
+controller::~controller() = default;
 
 const tub_config& controller::configuration() const noexcept
 {
@@ -166,7 +180,7 @@ const controller_output_state& controller::outputs() const noexcept
 
 controller_timer_state controller::timers() const noexcept
 {
-	return relative_timers(_timers)
+	return relative_timers(_timers);
 }
 
 void controller::configure(tub_config config) noexcept
@@ -203,12 +217,10 @@ void controller::configure(tub_config config) noexcept
 void controller::control(tub_controls controls) noexcept
 {
     if (_controls.flow == pump_speed::off && controls.flow != pump_speed::off) {
-        notify(notification_type::pump_activation);
         reset_timeout();
     }
 
     if (_controls.jets == pump_speed::off && controls.jets != pump_speed::off) {
-        notify(notification_type::jet_activation);
         reset_timeout();
     }
 
@@ -233,7 +245,7 @@ void controller::update()
 	auto timers = relative_timers(_timers, now);
     check_timeout(timers.until_timeout);
 
-	_inputs = read_inputs(_sensors, _relays);
+	_inputs = read_inputs(*_sensors, *_relays);
 	commit_update(prepare_outputs(_inputs, timers, _controls, _config), now);
 
 	update_relays();
@@ -241,18 +253,18 @@ void controller::update()
 
 void controller::update_relays()
 {
-	_relays->activate_circulation_pump(_status.logic & require_flow);
-    _relays->activate_high_speed(_status.logic & require_rapid_flow);
-	_relays->activate_heater(_status.logic & require_heat);
-	_relays->activate_jets(_status.logic & require_jets);
+	_relays->activate_circulation_pump(_outputs.flags & activate_flow);
+    _relays->activate_high_speed(_outputs.flags & activate_rapid_flow);
+	_relays->activate_heater(_outputs.flags & activate_heater);
+	_relays->activate_jets(_outputs.flags & activate_jets);
 }
 
-void controller::commit_update(const controler_output_state& new_output, clock::time_point time) const
+void controller::commit_update(const controller_output_state& new_output, clock::time_point time)
 {
 	auto& old_output = _outputs;
 
     auto set_flags = ~old_output.flags & new_output.flags;
-    auto cleared_flags = old_outut.flags & ~new_output.flags;
+    auto cleared_flags = old_output.flags & ~new_output.flags;
 
     if (set_flags & under_temperature) {
 		notify(notification_type::heat_requested);
@@ -275,10 +287,16 @@ void controller::commit_update(const controler_output_state& new_output, clock::
 		_timers.since_flow_stopped = controller_timer_state::none();
     }
 
+    if (set_flags & activate_jets) {
+        notify(notification_type::jet_activation);
+    }
+
     if (cleared_flags & activate_flow) {
         _timers.since_flow_stopped = duration_cast<seconds>(now.time_since_epoch()).count();
 		_timers.since_flow_started = controller_timer_state::none();
     }
+
+	_outputs = new_output;
 }
 
 void controller::clear_timeout() noexcept

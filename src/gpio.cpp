@@ -6,7 +6,7 @@
 
 #include <pigpio.h>
 
-using namespace tub;
+using namespace tub::hardware;
 using namespace std;
 
 namespace {

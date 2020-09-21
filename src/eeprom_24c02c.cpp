@@ -5,7 +5,7 @@
 #include <pigpio.h>
 
 using namespace std;
-using namespace tub;
+using namespace tub::hardware;
 
 eeprom_24c02c::eeprom_24c02c(unsigned int bus, uint_fast8_t address)
 	: device(pigpio().i2c_open(bus, address))

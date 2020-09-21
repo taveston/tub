@@ -1,4 +1,4 @@
-#include "tub/controller/sensors.h"
+#include "tub/sensors.h"
 #include <algorithm>
 #include <numeric>
 #include <cmath>
@@ -6,6 +6,7 @@
 #include <iterator>
 
 using namespace tub;
+using namespace tub::hardware;
 using namespace std;
 
 namespace {
@@ -113,7 +114,7 @@ sensors::sensors(unipi_device& unipi) :
 
 bool sensors::ready() const
 {
-	return sample_index >= max_samples;
+	return sample_index >= max_samples * 5;
 }
 
 bool sensors::flow_detected() const

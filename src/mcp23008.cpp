@@ -2,7 +2,7 @@
 #include "tub/hardware/gpio.h"
 #include <pigpio.h>
 
-using namespace tub;
+using namespace tub::hardware;
 using namespace std;
 
 mcp23008::mcp23008(unsigned int bus, std::uint_fast8_t address)

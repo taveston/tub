@@ -23,9 +23,9 @@ namespace tub::service
 		service_response_message process_message(const service_command_message& message);
 
 		hardware::unipi_device unipi;
-		tub::relays relays(unipi);
-		tub::sensors sensors(unipi);
-		controller logic(relays, sensors);
+		tub::relays relays = tub::relays(unipi);
+		tub::sensors sensors = tub::sensors(unipi);
+		tub::controller logic = tub::controller(relays, sensors);
 		int listen_socket = 0;
 		std::mutex sync;
 		std::exception_ptr listener_fault;
