@@ -1,14 +1,38 @@
 #pragma once
 #include <chrono>
 #include <functional>
-#include <optional>
 
-#include "state.h"
+#include "controller_state.h"
+#include "controller_config.h"
+#include "user_controls.h"
 #include "relays.h"
 #include "sensors.h"
 
 namespace tub
 {
+	enum class notification_type : int {
+		// A fault has occurred and can be read from the status mask.
+		fault,
+
+		// The control system is requesting heat.
+		heat_requested,
+
+		// The heater has been activated.
+		heat_supplied,
+
+		// The unit has reached its set point temperature.
+		ready,
+
+		// The manual activation time out period has elapsed.
+		timeout,
+
+		// The primary pump has been manually activated.
+		pump_activation,
+
+		// The jet pumps have been manually activated.
+		jet_activation,
+	};
+
 	class controller {
 	public:
 		using status_callback = std::function<void(notification_type)>;
@@ -17,10 +41,10 @@ namespace tub
 		~controller();
 
 		// Gets the current configuration.
-		const tub_config& configuration() const noexcept;
+		const controller_config& configuration() const noexcept;
 
 		// Gets the current control settings.
-		const tub_controls& controls() const noexcept;
+		const user_controls& controls() const noexcept;
 
 		// Gets the controller input state at the last update cycle.
 		const controller_input_state& inputs() const noexcept;
@@ -32,10 +56,10 @@ namespace tub
 		controller_timer_state timers() const noexcept;
 
 		// Modify the permanent configuration settings.
-		void configure(tub_config config) noexcept;
+		void configure(controller_config config) noexcept;
 
 		// Set the current control state.
-		void control(tub_controls controls) noexcept;
+		void control(user_controls controls) noexcept;
 
 		// Subscribe to status updates
 		void subscribe(status_callback callback) noexcept;
@@ -51,13 +75,14 @@ namespace tub
 		void reset_timeout() noexcept;
 		void clear_timeout() noexcept;
 		void check_timeout(int);
+        void prepare_filtration_job();
 
 		status_callback _status_change;
 		relays* _relays;
 		sensors* _sensors;
 
-		tub_controls _controls = default_controls();
-		tub_config _config = default_configuration();
+		user_controls _controls;
+		controller_config _config;
 		controller_input_state _inputs;
 		controller_output_state _outputs;
 		controller_timer_state _timers;

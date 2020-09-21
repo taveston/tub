@@ -1,4 +1,5 @@
-#include "tub/hardware/unipi_device.h"
+#include "tub/hardware/unipi.h"
+#include <optional>
 #include <pigpio.h>
 
 using namespace tub::hardware;
@@ -21,7 +22,7 @@ namespace {
 	}
 }
 
-unipi_device::unipi_device()
+unipi::unipi()
 {
 	analogue_inputs[0].coefficient = rom.read_float(0xf0);
 	analogue_inputs[1].coefficient = rom.read_float(0xf4);
@@ -47,27 +48,27 @@ unipi_device::unipi_device()
 	active_outputs = relays.get_gpio();
 }
 
-int unipi_device::digital_input_count() const noexcept
+int unipi::digital_input_count() const noexcept
 {
 	return static_cast<int>(digital_inputs.size());
 }
 
-int unipi_device::analogue_input_count() const noexcept
+int unipi::analogue_input_count() const noexcept
 {
 	return static_cast<int>(analogue_inputs.size());
 }
 
-int unipi_device::relay_count() const noexcept
+int unipi::relay_count() const noexcept
 {
 	return 8;
 }
 
-bool unipi_device::digital_input(int index) const noexcept
+bool unipi::digital_input(int index) const noexcept
 {
 	return index >= 0 && index < digital_input_count() && digital_inputs[index].value;
 }
 
-float unipi_device::analogue_input(int index) const noexcept
+float unipi::analogue_input(int index) const noexcept
 {
 	if (index >= 0 && index < analogue_input_count()) {
 		return analogue_inputs[index].value;
@@ -76,12 +77,12 @@ float unipi_device::analogue_input(int index) const noexcept
 	}
 }
 
-bool unipi_device::relay_state(int index) const noexcept
+bool unipi::relay_state(int index) const noexcept
 {
 	return (active_outputs & select_relay_pin(index)) != mcp23008_pin::none;
 }
 
-void unipi_device::activate_relay(int index, bool value) noexcept
+void unipi::activate_relay(int index, bool value) noexcept
 {
 	if (index == unipi_all) {
 		for (int i = 0; i < 8; ++i) {
@@ -94,7 +95,7 @@ void unipi_device::activate_relay(int index, bool value) noexcept
 	}
 }
 
-void unipi_device::configure_digital_input(int index, bool enabled) noexcept
+void unipi::configure_digital_input(int index, bool enabled) noexcept
 {
 	if (index == unipi_all) {
 		for (int i = 0; i < digital_input_count(); ++i) {
@@ -108,7 +109,7 @@ void unipi_device::configure_digital_input(int index, bool enabled) noexcept
 	}
 }
 
-void unipi_device::configure_analogue_input(
+void unipi::configure_analogue_input(
 		int index,
 		bool enabled,
 		mcp3422_precision precision,
@@ -141,24 +142,24 @@ void unipi_device::configure_analogue_input(
 	}
 }
 
-void unipi_device::sync()
+void unipi::sync()
 {
     sync_inputs();
     sync_outputs();
 }
 
-void unipi_device::sync_inputs()
+void unipi::sync_inputs()
 {
     sync_digital_inputs();
     sync_analogue_inputs();
 }
 
-void unipi_device::sync_outputs()
+void unipi::sync_outputs()
 {
     sync_relays();
 }
 
-void unipi_device::sync_digital_inputs()
+void unipi::sync_digital_inputs()
 {
 	for (auto& input : digital_inputs) {
 		if (input.active && !input.configured) {
@@ -175,7 +176,7 @@ void unipi_device::sync_digital_inputs()
 	}
 }
 
-void unipi_device::sync_analogue_inputs()
+void unipi::sync_analogue_inputs()
 {
 	auto next_index = read_pending_analogue_input();
 	if (next_index) {
@@ -185,7 +186,7 @@ void unipi_device::sync_analogue_inputs()
 	}
 }
 
-void unipi_device::sync_relays()
+void unipi::sync_relays()
 {
 	relays.set_gpio(active_outputs);
 }
@@ -194,7 +195,7 @@ void unipi_device::sync_relays()
  *  Read the value of the currently pending input and returns the index of next input to read, or
  *  null if the pending result was not ready or no inputs are active.
  */
-optional<int> unipi_device::read_pending_analogue_input()
+optional<int> unipi::read_pending_analogue_input()
 {
 	if (active_analogue_inputs <= 0) {
 		return nullopt;

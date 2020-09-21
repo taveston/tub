@@ -1,6 +1,7 @@
 #pragma once
-#include <chrono>
-#include "tub/state.h"
+#include "tub/controler_state.h"
+#include "tub/user_controls.h"
+#include "tub/controller_config.h"
 
 namespace tub::service
 {
@@ -8,13 +9,13 @@ namespace tub::service
 	public:
 		void shutdown_server();
 
-        tub_config configuration();
-        tub_controls controls();
+        controller_config configuration();
+        user_controls controls();
 		controller_input_state inputs();
 		controller_output_state outputs();
 		controller_timer_state timers();
 
-        tub_config configure(tub_config config);
-        tub_controls control(tub_controls controls);
+        controller_config configure(controller_config config);
+        user_controls control(user_controls controls);
 	};
 };

@@ -67,7 +67,7 @@ void client::shutdown_server()
 	});
 }
 
-tub_config client::configuration()
+user_config client::configuration()
 {
 	return connection().send_message({
         .command = service_command::read,
@@ -99,7 +99,7 @@ controller_timer_state client::timers()
 	}).data.timers;
 }
 
-tub_controls client::controls()
+user_controls client::controls()
 {
 	return connection().send_message({
         .command = service_command::read,
@@ -107,7 +107,7 @@ tub_controls client::controls()
 	}).data.controls;
 }
 
-tub_config client::configure(tub_config config)
+user_config client::configure(user_config config)
 {
 	service_command_message msg = {
 		.command = service_command::write,
@@ -118,7 +118,7 @@ tub_config client::configure(tub_config config)
 	return connection().send_message(msg).data.config;
 }
 
-tub_controls client::control(tub_controls controls)
+user_controls client::control(user_controls controls)
 {
 	service_command_message msg = {
 		.command = service_command::write,

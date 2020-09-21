@@ -1,4 +1,6 @@
 #include "tub/controller.h"
+#include "tub/defaults.h"
+
 #include <syslog.h>
 
 using namespace std;
@@ -7,60 +9,6 @@ using namespace tub;
 
 namespace {
     using clock = std::chrono::steady_clock;
-
-	filtration_config sanitse_filtration_config(filtration_config schedule)
-	{
-		schedule.count = min(filtration_config::max_count, schedule.count);
-
-		// clamp inputs to sensible values
-		for (int i = 0; i < filtration_config::max_count; ++i) {
-			auto& entry = schedule.entries[i];
-			if (i >= count) {
-				entry.start_time = 0;
-				entry.duration = 0;
-			} else {
-				entry.start_time = clamp(entry.start_time, 0, 60 * 60 * 24);
-				entry.duration = clamp(entry.duration, 0, 60);
-			}
-		}
-
-		auto first = begin(schedule.entries);
-		auto last = first + count;
-
-		// sort by time
-		sort(first, last, [](const auto& a, const auto& b) {
-			return a.start_time < b.start_time;
-		});
-
-		// remove any overlaps
-		auto merge_overlaping_entries = [](auto a, auto b) {
-			return {
-				.start_time = a.start_time,
-				.duration = (b.start_time + b.duration) - a.start_time
-			};
-		};
-
-		auto next = first;
-		while (next != last) {
-			next = adjacent_find(next, last, [](const auto& a, const auto& b) {
-				return a.start_time == b.start_time || a.start_time + a.duration > b.start_time;
-			});
-
-			if (next != last) {
-				*(next + 1) = merge_overlaping_entries(*next, *(next + 1));
-				last = shift_left(next, last, 1);
-				--schedule.count;
-			}
-		}
-	}
-
-	int seconds_since_midnight()
-	{
-		// this is rather horrible
-		time_t now = system_clock::to_time_t(system_clock::now());
-		tm now_tm = *localtime(&now);
-		return (now_tm.tm_hour * 60 * 60) + (now_tm.tm_min * 60) + now_tm.tm_sec;
-	}
 
     constexpr bool heat_available(const controller_input_state& inputs, device_faults faults) noexcept
     {
@@ -160,8 +108,8 @@ namespace {
 	constexpr controller_output_state prepare_outputs(
 			const controller_input_state& inputs,
 			const controller_timer_state& timers,
-			const tub_controls& controls,
-			const tub_config& config)
+			const user_controls& controls,
+			const controller_config& config)
 	{
 		controller_output_state output;
 
@@ -197,6 +145,13 @@ namespace {
             output.flags |= activate_jets;
         }
 
+        // filter schedule
+        if (timers.until_next_filtration_cycle != controller_timer_state::none() &&
+                timers.until_next_filtration_cycle < 0) {
+            output.flags |= filtration_cycle;
+            output.flags |= activate_flow;
+        }
+
 		return output;
 	}
 }
@@ -204,18 +159,20 @@ namespace {
 controller::controller(tub::relays& relays, tub::sensors& sensors) :
 	_status_change([](auto) {}),
 	_relays(&relays),
-	_sensors(&sensors)
+	_sensors(&sensors),
+    _controls(default_controls()),
+    _config(
 {
 }
 
 controller::~controller() = default;
 
-const tub_config& controller::configuration() const noexcept
+const controller_config& controller::configuration() const noexcept
 {
     return _config;
 }
 
-const tub_controls& controller::controls() const noexcept
+const user_controls& controller::controls() const noexcept
 {
     return _controls;
 }
@@ -235,7 +192,7 @@ controller_timer_state controller::timers() const noexcept
 	return relative_timers(_timers);
 }
 
-void controller::configure(tub_config config) noexcept
+void controller::configure(controller_config config) noexcept
 {
     config.control_timeout = clamp<seconds>(seconds(config.control_timeout), 60s, 6h).count();
 
@@ -254,17 +211,13 @@ void controller::configure(tub_config config) noexcept
 
 	config.filtration_schedule = sanitse_filtration_config(config.filtration_schedule);
 
-	// auto time_of_day = seconds_since_midnight();
-	// auto next = find_if(
-	// 		begin(config.filtration_schedule.entries),
-	// 		begin(config.filtration_schedule.entries) + config.filtration_schedule.count,
-	// 		[](const auto& entry) { entry.start_time < time_of_day; });
-
     // TODO: write to EEPROM
     _config = config;
+
+    prepare_filtration_job();
 }
 
-void controller::control(tub_controls controls) noexcept
+void controller::control(user_controls controls) noexcept
 {
     if (_controls.flow == pump_speed::off && controls.flow != pump_speed::off) {
         reset_timeout();
@@ -351,6 +304,10 @@ void controller::commit_update(const controller_output_state& new_output, clock:
 		_timers.since_heat_stopped = now;
     }
 
+    if (cleared_flags & filtration_cycle) {
+        prepare_filtration_job();
+    }
+
 	_outputs = new_output;
 }
 
@@ -383,4 +340,22 @@ void controller::check_timeout(int seconds_until_timeout) {
 void controller::notify(notification_type status) const
 {
     _status_change(status);
+}
+
+void controller::prepare_filtration_job()
+{
+    int time_until_due = controller_timer_state::none();
+    auto* next_job = next_filtration_job(
+            _config.filtration_schedule.begin(),
+            _config.filtration_schedule.end(),
+            time_until_due);
+
+    if (next_job) {
+        auto now = duration_cast<seconds>(clock::now().time_since_epoch()).count();
+        _timers.until_next_filtration_cycle = static_cast<int>(now + time_until_due);
+        _timers.next_cycle_duration = next_job->duration;
+    } else {
+        _timers.until_next_filtration_cycle = controller_timer_state::none();
+        _timers.next_cycle_duration = 0;
+    }
 }
