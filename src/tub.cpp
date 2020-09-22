@@ -5,6 +5,7 @@
 #include <charconv>
 #include <string_view>
 #include <thread>
+#include <regex>
 
 #include "tub/service/client.h"
 
@@ -297,35 +298,26 @@ setpoint_config parse_setpoints(string_view value)
 
 filtration_schedule_entry parse_filtration_schedule_entry(string_view value, size_t& next)
 {
-    if (value.empty() || value.front() != '(') {
-        exit_failure("invalid filtration config");
-    }
-    value.remove_prefix(1);
+	static auto re = regex(R"("\[(\d+),(\d+)\]")");
+	cmatch matches;
 
-    next = value.find_first_of(",");
-    if (next == string_view::npos) {
+	if (!regex_match(value.data(), value.data() + value.size(), matches, re)) {
 		exit_failure("invalid filtration config");
-    }
+	}
 
-    auto time = parse_int(value.substr(0, next));
+	auto& time_match = matches[1];
+	auto& duration_match = matches[2];
 
-    value.remove_prefix(next + 1);
-    next = value.find_first_of(")");
-    if (next == string_view::npos) {
-		exit_failure("invalid filtration config");
-    }
-
-    auto duration = parse_int(value.substr(0, next++));
-    return {
-        .start_time = time,
-        .duration = duration,
-    };
+	return {
+		.start_time = parse_int(string_view(time_match.first, time_match.length())),
+		.duration = parse_int(string_view(duration_match.first, duration_match.length()))
+	};
 }
 
 filtration_config parse_filtration_schedule(string_view value)
 {
 	filtration_config config;
-	size_t next;
+	size_t next = 0;
 	do {
         auto entry = parse_filtration_schedule_entry(value, next);
         config.push_back(entry);
