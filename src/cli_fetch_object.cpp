@@ -1,10 +1,12 @@
 #include "tub/cli.h"
 #include "tub/service/client.h"
 
+#include <algorithm>
 #include <cstdio>
-#include <cstlib>
+#include <cstdlib>
 #include <initializer_list>
 #include <string_view>
+#include <thread>
 
 using namespace std;
 using namespace tub;
@@ -108,17 +110,16 @@ namespace {
             { "config.filtration_schedule", [](auto config){
                 bool first = true;
                 for (auto& entry : config.filtration_schedule) {
-
                     auto duration_minutes = entry.duration / 60;
                     auto start_minute = entry.start_time / 60;
-                    auto hour = entry.start_time / 60;
-                    auto minute = entry.start_time % 60;
+                    auto hour = start_minute / 60;
+                    auto minute = start_minute % 60;
 
                     if (first) {
                         printf("%i@%02i:%02i", duration_minutes, hour, minute);
                         first = false;
                     } else {
-                        printf(",%i@%02i:%02i", duration_minutes, hour, minute)
+                        printf(",%i@%02i:%02i", duration_minutes, hour, minute);
                     }
                 }
             } },
@@ -195,24 +196,24 @@ int tub::cli::fetch_object(const command_get& cmd, bool watch)
             backtrack = 0;
         }
 
-        auto service_client = client();
-        if (path == "config"sv || path.empty()) {
+        auto service_client = tub::service::client();
+        if (cmd.object == "config"sv || cmd.object.empty()) {
             backtrack += print_config(service_client.configuration(), cmd.field);
         }
 
-        if (path == "controls"sv || path.empty()) {
+        if (cmd.object == "controls"sv || cmd.object.empty()) {
             backtrack += print_controls(service_client.controls(), cmd.field);
         }
 
-        if (path == "input"sv || path.empty()) {
+        if (cmd.object == "input"sv || cmd.object.empty()) {
             backtrack += print_input(service_client.inputs(), cmd.field);
         }
 
-        if (path == "output"sv || path.empty()) {
+        if (cmd.object == "output"sv || cmd.object.empty()) {
             backtrack += print_output(service_client.outputs(), cmd.field);
         }
 
-        if (path == "timers"sv || path.empty()) {
+        if (cmd.object == "timers"sv || cmd.object.empty()) {
             backtrack += print_timers(service_client.timers(), cmd.field);
         }
 
@@ -223,4 +224,14 @@ int tub::cli::fetch_object(const command_get& cmd, bool watch)
     while (watch);
 
     return EXIT_SUCCESS;
+}
+
+void tub::cli::print_object(const controller_config& object)
+{
+	print_config(object);
+}
+
+void tub::cli::print_object(const user_controls& object)
+{
+	print_controls(object);
 }

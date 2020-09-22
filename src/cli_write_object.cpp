@@ -1,6 +1,8 @@
 #include "tub/cli.h"
 #include "tub/service/client.h"
+#include <cstdlib>
 #include <charconv>
+#include <regex>
 
 using namespace tub;
 using namespace tub::cli;
@@ -76,9 +78,9 @@ namespace {
             exit_failure("invalid filtration config");
         }
 
-        int length_value = parse_int(matches[1].first, matches[1].length());
-        int hour_value = parse_int(matches[2].first, matches[2].length());
-        int minute_value = parse_int(matches[3].first, matches[3].length());
+        int length_value = parse_int(string_view(matches[1].first, matches[1].length()));
+        int hour_value = parse_int(string_view(matches[2].first, matches[2].length()));
+        int minute_value = parse_int(string_view(matches[3].first, matches[3].length()));
         advance = matches.length();
 
         return {
@@ -143,13 +145,13 @@ int tub::cli::write_object(const command_set& cmd)
 {
     auto client = tub::service::client();
     if (cmd.object == "config"sv) {
-        auto updated = set_field(client.configuration(), cmd.field, value);
+        auto updated = set_field(client.configuration(), cmd.field, cmd.value);
         auto result = client.configure(updated);
-        print_config(result);
+        tub::cli::print_object(result);
     } else if (cmd.object == "controls"sv) {
-        auto updated = set_field(client.controls(), cmd.field, value);
+        auto updated = set_field(client.controls(), cmd.field, cmd.value);
         auto result = client.control(updated);
-        print_controls(result);
+        tub::cli::print_object(result);
     } else {
         exit_failure("invalid object for set");
     }

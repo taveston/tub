@@ -1,10 +1,13 @@
 #include "tub/cli.h"
+#include "tub/service/client.h"
+
 #include <cstdio>
 #include <getopt.h>
 #include <regex>
 
 using namespace std;
 using namespace tub;
+using namespace tub::cli;
 
 namespace {
     static regex get_argument_regex(R""(^(\w)(?:\.(\w))$)"");
@@ -74,21 +77,21 @@ command_arguments tub::cli::parse_command_line(int argc, char* argv[])
                 break;
 
             case 's':
-                args.set_fields.push_back(parse_set_arg(optarg));
+                args.set_commands.push_back(parse_set_arg(optarg));
                 break;
 
             case 'h':
                 print_usage(argv[0]);
-                return EXIT_SUCCESS;
+				exit(EXIT_SUCCESS);
 
             case '?':
                 print_usage(argv[0]);
-                return EXIT_FAILURE;
+				exit_failure("Unknown argument");
         }
     }
 
-    if ((args.shutdown && (!args.get_fields.empty() || !args.set_fields.empty())) ||
-            (!args.get_fields.empty() && !args.set_fields.empty())) {
+    if ((args.shutdown && (!args.get_commands.empty() || !args.set_commands.empty())) ||
+            (!args.get_commands.empty() && !args.set_commands.empty())) {
         exit_failure("invalid argument combination");
     }
 
@@ -110,7 +113,7 @@ void tub::cli::print_usage(const char* program_name)
 
 int tub::cli::kill_server()
 {
-    client service_client;
+    tub::service::client service_client;
     service_client.shutdown_server();
     return EXIT_SUCCESS;
 }
