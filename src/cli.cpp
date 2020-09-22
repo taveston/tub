@@ -55,14 +55,14 @@ command_arguments tub::cli::parse_command_line(int argc, char* argv[])
 
     option options[] = {
         { .name = "set", .has_arg = required_argument, .flag = NULL, .val = 's'  },
-        { .name = "get", .has_arg = required_argument, .flag = NULL, .val = 'g' },
-        { .name = "watch", .has_arg = required_argument, .flag = NULL, .val = 'w'  },
+        { .name = "get", .has_arg = optional_argument, .flag = NULL, .val = 'g' },
+        { .name = "watch", .has_arg = optional_argument, .flag = NULL, .val = 'w'  },
         { .name = "kill", .has_arg = no_argument, .flag = NULL, .val = 'k'  },
         { .name = "help", .has_arg = no_argument, .flag = NULL, .val = 'h'  },
     };
 
     int option;
-    while ((option = getopt_long(argc, argv, "khs:g:w:", options, NULL)) != -1) {
+    while ((option = getopt_long(argc, argv, "khs:g::w::", options, NULL)) != -1) {
         switch (option) {
             case 'k':
                 args.shutdown = true;
@@ -103,8 +103,8 @@ void tub::cli::print_usage(const char* program_name)
     printf(
         "usage:\n"
         "  %1$s -k\n"
-        "  %1$s -g <object>[.<key>] ...\n"
-        "  %1$s -w <object>[.<key>]\n"
+        "  %1$s -g [<object>[.<key>]] ...\n"
+        "  %1$s -w [<object>[.<key>]] \n"
         "  %1$s -s <object>.<key>=<value> ... )\n"
         "\n",
         program_name
