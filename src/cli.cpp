@@ -15,6 +15,10 @@ namespace {
 
     command_get parse_get_arg(const char* value)
     {
+        if (!value) {
+            return { ""sv, ""sv };
+        }
+
         cmatch matches;
 
         if (!regex_match(value, matches, get_argument_regex)) {
