@@ -16,12 +16,13 @@ namespace tub::service
     };
 
 	enum class service_command : int {
-        shutdown,
+        shutdown = 1,
         read,
         write
     };
 
 	enum class service_object : int {
+        none = 0,
         config,
         controls,
 		input,
@@ -40,6 +41,7 @@ namespace tub::service
 
 	struct service_response_message {
 		service_result_code result;
+		service_object object;
         union {
             controller_config config;
             user_controls controls;
@@ -49,21 +51,21 @@ namespace tub::service
         } data = { };
 
         service_response_message(service_result_code result = service_result_code::ok)
-            : result(result) { }
+            : result(result), object(service_object::none) { }
 
         service_response_message(controller_config config)
-            : result(service_result_code::ok), data{.config = config} { }
+            : result(service_result_code::ok), object(service_object::config), data{.config = config} { }
 
         service_response_message(user_controls controls)
-            : result(service_result_code::ok), data{.controls = controls} { }
+            : result(service_result_code::ok), object(service_object::controls), data{.controls = controls} { }
 
         service_response_message(controller_input_state state)
-            : result(service_result_code::ok), data{ .input = state } { }
+            : result(service_result_code::ok), object(service_object::input), data{ .input = state } { }
 
         service_response_message(controller_output_state state)
-            : result(service_result_code::ok), data{ .output = state } { }
+            : result(service_result_code::ok), object(service_object::output), data{ .output = state } { }
 
         service_response_message(controller_timer_state state)
-            : result(service_result_code::ok), data{ .timers = state } { }
+            : result(service_result_code::ok), object(service_object::timers), data{ .timers = state } { }
     };
 }
