@@ -4,8 +4,8 @@ obj := $(src:src/%.cpp=obj/%.o)
 release_flags := -O3
 debug_flags := -g3
 
-compile_flags := -std=c++2a -Wall -Wfatal-errors -Wno-attributes -I./include -MMD $(release_flags) -ffunction-sections -fdata-sections
-link_flags := -lpigpio -lpthread $(release_flags) -Wl,--gc-sections
+compile_flags := -std=c++2a -Wall -Wfatal-errors -Wno-attributes -I./include -MMD $(release_flags) -flto
+link_flags := -lpigpio -lpthread $(release_flags) -flto
 
 target := bin/unipiutil bin/tub bin/tubd
 
