@@ -10,8 +10,8 @@ using namespace tub;
 using namespace tub::cli;
 
 namespace {
-    static regex get_argument_regex(R""(^(\w)(?:\.(\w))$)"");
-    static regex set_argument_regex(R""(^(\w)(?:\.(\w))=(.+)$)"");
+    static regex get_argument_regex(R""(^(\w+)(?:\.(\w+))$)"");
+    static regex set_argument_regex(R""(^(\w+)(?:\.(\w+))=(.+)$)"");
 
     command_get parse_get_arg(const char* value)
     {
