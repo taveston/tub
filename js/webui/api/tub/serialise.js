@@ -19,9 +19,9 @@ const writeInt32 = (buffer, value, offset = 0) => {
 
 const encodeCommand = (value) => {
 	switch(value) {
-		case "shutdown": return 0;
-		case "read": return 1;
-		case "write": return 2;
+		case "shutdown": return 1;
+		case "read": return 2;
+		case "write": return 3;
 		default: throw Error("invalid command: " + value);
 	}
 };

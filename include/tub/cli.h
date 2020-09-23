@@ -21,7 +21,7 @@ namespace tub::cli {
         std::vector<command_set> set_commands;
         bool shutdown = false;
         bool watch = false;
-	bool print_message_format = true;
+	bool print_message_format = false;
     };
 
     command_arguments parse_command_line(int argc, char* argv[]);

@@ -14,7 +14,10 @@ const sendMessage = (message) => new Promise((resolve, reject) => {
 		buffer = Buffer.concat([ buffer, data ]);
 
 		if (buffer.length >= RESPONSE_MESSAGE_LENGTH) {
+			//console.log("server says:");
+			//console.log(buffer.toString('hex'));
 			const response = deserialiseResponse(buffer);
+			//console.log("translation: " + JSON.stringify(response));
 			socket.destroy();
 
 			if (response.result != "ok") {
@@ -46,7 +49,7 @@ export class TubApiClient {
 		(await sendMessage({ "command": "read", "object": "controls" })).data;
 
 	fetchInputs = async () =>
-		await(sendMessage({ "command": "read", "object": "input" })).data;
+		(await(sendMessage({ "command": "read", "object": "input" }))).data;
 
 	fetchOutputs = async () =>
 		(await sendMessage({ "command": "read", "object": "output" })).data;

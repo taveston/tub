@@ -1,6 +1,7 @@
 import { endianness } from "os";
+import { NEVER } from "./constants";
 
-const readFloat = (buffer, value, offset = 0) => {
+const readFloat = (buffer, offset = 0) => {
 	if (endianness() == "LE") {
 		return buffer.readFloatLE(offset);
 	} else {
@@ -8,7 +9,7 @@ const readFloat = (buffer, value, offset = 0) => {
 	}
 };
 
-const readInt32 = (buffer, value, offset = 0) => {
+const readInt32 = (buffer, offset = 0) => {
 	if (endianness() == "LE") {
 		return buffer.readInt32LE(offset);
 	} else {
@@ -16,8 +17,13 @@ const readInt32 = (buffer, value, offset = 0) => {
 	}
 };
 
+const readTime = (buffer, offset = 0) => {
+	const value = readInt32(buffer, offset);
+	return value === NEVER ? null : value;
+};
+
 const decodeResultCode = (value) => {
-	switch (resultCode) {
+	switch (value) {
 		case 0: return "ok";
 		case -1: return "error";
 		case -2: return "bad_param";
@@ -58,31 +64,78 @@ const readInput = (buffer, offset = 0) => {
 		heaterTemperature: readFloat(buffer, offset + 4),
 		tempSensorVoltage: readFloat(buffer, offset + 8),
 		overheatSensorVoltage: readFloat(buffer, offset + 12),
-		flags: readInt(buffer, offset + 16)
+		flags: readInt32(buffer, offset + 16)
 	};
 };
 
-export const deserialiseResponse = (buffer) => {
-	const response = {
-		result: decodeResultCode(readInt32(buffer, 0)),
-		object: decodeObjectCode(readInt32(buffer, 4))
-	};
+const readConfig = (buffer, offset = 0) => {
+	const controlTimeout = readInt32(buffer, offset);
+	const currentSetpoint = readInt32(buffer, offset += 4);
 
-	switch (response.object) {
+	const setpoints = [
+		readFloat(buffer, offset += 4),
+		readFloat(buffer, offset += 4),
+		readFloat(buffer, offset += 4),
+		readFloat(buffer, offset += 4)
+	];
+	setpoints.length = readInt32(buffer, offset += 4);
+
+	const filtrationSchedule = [
+		{ startTime: readInt32(buffer, offset += 4), duration: readInt32(buffer, offset += 4) },
+		{ startTime: readInt32(buffer, offset += 4), duration: readInt32(buffer, offset += 4) },
+		{ startTime: readInt32(buffer, offset += 4), duration: readInt32(buffer, offset += 4) },
+		{ startTime: readInt32(buffer, offset += 4), duration: readInt32(buffer, offset += 4) }
+	];
+	filtrationSchedule.length = readInt32(buffer, offset += 4);
+
+	return { controlTimeout, currentSetpoint, setpoints, filtrationSchedule };
+};
+
+const readOutput = (buffer, offset = 0) => {
+	return {
+		targetTemperature: readFloat(buffer, offset),
+		faults: readInt32(buffer, offset += 4),
+		flags: readInt32(buffer, offset += 8)
+	};
+};
+
+const readTimers = (buffer, offset = 0) => {
+	return {
+		untilTimeout: readTime(buffer, offset),
+		sinceFlowStarted: readTime(buffer, offset += 4),
+		sinceFlowStarted: readTime(buffer, offset += 4),
+		sinceFlowStopped: readTime(buffer, offset += 4),
+		sinceHeaterActive: readTime(buffer, offset += 4),
+		untilNextfiltrationCycle: readTime(buffer, offset += 4),
+		nextCycleDuration: readInt32(buffer, offset += 4)
+	};
+};
+
+const readData = (type, buffer, offset = 0) => {
+	switch (type) {
 		case "controls":
-			response.data = readControls(buffer, 8);
-			break;
+			return readControls(buffer, offset);
 
 		case "input":
-			response.data = readInput(buffer, 8);
-			break;
+			return readInput(buffer, offset);
 
 		case "config":
+			return readConfig(buffer, offset);
+
 		case "output":
+			return readOutput(buffer, offset);
+
 		case "timers":
-			response.data = undefined;
-			break;
+			return readTimers(buffer, offset);
+
+		default:
+			return null;
 	}
 
-	return response;
+};
+
+export const deserialiseResponse = (buffer) => {
+	const result = decodeResultCode(readInt32(buffer, 0));
+	const object = decodeObjectCode(readInt32(buffer, 4));
+	return{ result, object, data: readData(object, buffer, 8) };
 };

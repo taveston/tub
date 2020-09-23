@@ -11,11 +11,11 @@ export default async (request, response) => {
 
 			case "PUT":
 			case "POST":
-				await client.configure(request.body);
+				await client.control(request.body);
 				break;
 
 			default:
-				response.status(405).end();;
+				response.status(405).end();
 				break;
 		}
 	}

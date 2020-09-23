@@ -45,7 +45,7 @@ int main()
 	daemon_setup();
 
 	openlog("tubd", LOG_CONS | LOG_PID | LOG_NDELAY, LOG_DAEMON);
-	setlogmask(LOG_UPTO (LOG_NOTICE));
+	setlogmask(LOG_UPTO (LOG_INFO));
 	syslog(LOG_NOTICE, "service started");
 
 	try {
