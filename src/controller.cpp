@@ -216,8 +216,8 @@ void controller::configure(controller_config config) noexcept
 
 	config.filtration_schedule = sanitise_filtration_config(config.filtration_schedule);
 
-    // TODO: write to EEPROM
-    _config = config;
+	_config = config;
+	_store->write(_config);
 
     prepare_filtration_job();
 }

@@ -7,6 +7,7 @@
 #include "user_controls.h"
 #include "relays.h"
 #include "sensors.h"
+#include "config_storage.h"
 
 namespace tub
 {
@@ -37,7 +38,11 @@ namespace tub
 	public:
 		using status_callback = std::function<void(notification_type)>;
 
-		controller(tub::relays& relays, tub::sensors& sensors);
+		controller(
+				tub::relays& relays,
+				tub::sensors& sensors,
+				tub::config_storage& store);
+
 		~controller();
 
 		// Gets the current configuration.
@@ -80,6 +85,7 @@ namespace tub
 		status_callback _status_change;
 		relays* _relays;
 		sensors* _sensors;
+		store* _store;
 
 		user_controls _controls;
 		controller_config _config;

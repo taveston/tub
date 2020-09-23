@@ -58,6 +58,8 @@ namespace tub::hardware
 
 		void read_i2c_block_data(std::uint_fast8_t reg, std::uint8_t* buffer, unsigned int count) const;
 
+		void write_i2c_block_data(std::uint_fast8_t reg, const std::uint8_t* buffer, unsigned int count) const;
+
 		template <unsigned int Size>
 		void read_i2c_block_data(std::uint_fast8_t reg, std::uint8_t (&buffer)[Size]) const
 		{

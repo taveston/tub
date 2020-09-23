@@ -150,3 +150,11 @@ void i2c_device::read_i2c_block_data(uint_fast8_t reg, uint8_t* buffer, unsigned
 		throw gpio_error(format_i2c_error("failed to read from device", address, result));
 	}
 }
+
+void i2c_device::write_i2c_block_data(uint_fast8_t reg, uint8_t* buffer, unsigned int count) const
+{
+	auto result = i2cWriteI2CBlockData(handle, reg, reinterpret_cast<char*>(buffer), count);
+	if (result < 0) {
+		throw gpio_error(format_i2c_error("failed to write to device", address, result));
+	}
+}

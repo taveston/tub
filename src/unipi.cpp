@@ -48,6 +48,22 @@ unipi::unipi()
 	active_outputs = relays.get_gpio();
 }
 
+void unipi::write_eeprom(uint_fast8_t offset, const std::byte* buffer_start, uint_fast8_t length)
+{
+	const uint_fast8_t max_address = 0xe0;
+
+	if (uint_fast16_t{offset} + length > max_address) {
+		throw logic_error("attempt to overwrite reserved eeprom address");
+	}
+
+	rom.write(offset, buffer_start, length);
+}
+
+void unipi::read_eeprom(std::uint8_t offset, std::byte* buffer_start, std::uint8_t length)
+{
+	rom.read(offset, buffer_start, length);
+}
+
 int unipi::digital_input_count() const noexcept
 {
 	return static_cast<int>(digital_inputs.size());

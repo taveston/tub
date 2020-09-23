@@ -80,6 +80,9 @@ namespace tub::hardware
 		void sync_inputs();
 		void sync_outputs();
 
+		void write_eeprom(std::uint_fast8_t offset, const std::uint8_t* buffer_start, std::uint_fast8_t length);
+		void read_eeprom(std::uint_fast8_t offset, std::uint8_t* buffer_start, std::uint_fast8_t length);
+
 	private:
 		void sync_digital_inputs();
 
