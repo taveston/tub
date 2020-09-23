@@ -9,7 +9,7 @@ const sendMessage = (message) => new Promise((resolve, reject) => {
 	});
 	socket.setTimeout(1000);
 
-	let buffer = buffer.alloc(0);
+	let buffer = Buffer.alloc(0);
 	socket.on("data", (data) => {
 		buffer = Buffer.concat([ buffer, data ]);
 

@@ -21,10 +21,12 @@ namespace tub::cli {
         std::vector<command_set> set_commands;
         bool shutdown = false;
         bool watch = false;
+	bool print_message_format = true;
     };
 
     command_arguments parse_command_line(int argc, char* argv[]);
     void print_usage(const char* program_name);
+    void print_message_format();
     int fetch_object(const command_get& cmd, bool watch);
     int write_object(const command_set& cmd);
     int kill_server();

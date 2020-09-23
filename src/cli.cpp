@@ -57,17 +57,26 @@ command_arguments tub::cli::parse_command_line(int argc, char* argv[])
 {
     command_arguments args;
 
+    const int message_format_flag = 1;
+    int flag;
     option options[] = {
         { .name = "set", .has_arg = required_argument, .flag = NULL, .val = 's'  },
         { .name = "get", .has_arg = optional_argument, .flag = NULL, .val = 'g' },
         { .name = "watch", .has_arg = optional_argument, .flag = NULL, .val = 'w'  },
         { .name = "kill", .has_arg = no_argument, .flag = NULL, .val = 'k'  },
         { .name = "help", .has_arg = no_argument, .flag = NULL, .val = 'h'  },
+        { .name = "message-format", .has_arg = no_argument, .flag = &flag, .val = message_format_flag  },
     };
 
     int option;
     while ((option = getopt_long(argc, argv, "khs:g::w::", options, NULL)) != -1) {
         switch (option) {
+            case 0:
+                if (flag == message_format_flag) {
+		    args.print_message_format = true;
+		}
+                break;
+		    
             case 'k':
                 args.shutdown = true;
                 break;
@@ -109,10 +118,22 @@ void tub::cli::print_usage(const char* program_name)
         "  %1$s -k\n"
         "  %1$s -g [<object>[.<key>]] ...\n"
         "  %1$s -w [<object>[.<key>]] \n"
-        "  %1$s -s <object>.<key>=<value> ... )\n"
+        "  %1$s -s <object>.<key>=<value> ... \n"
+        "  %1$s --message-format\n"
         "\n",
         program_name
     );
+}
+
+void tub::cli::print_message_format()
+{
+	printf(
+		"request_message = %i bytes\n"
+		"response_message = %i bytes\n"
+		"\n",
+		sizeof(tub::service::service_command_message),
+		sizeof(tub::service::service_response_message)
+	);
 }
 
 int tub::cli::kill_server()

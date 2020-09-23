@@ -17,12 +17,12 @@ const writeInt32 = (buffer, value, offset = 0) => {
 	}
 };
 
-const encodeCommand = (command) => {
-	switch(comand) {
+const encodeCommand = (value) => {
+	switch(value) {
 		case "shutdown": return 0;
 		case "read": return 1;
 		case "write": return 2;
-		default: throw Error("invalid command: " + command);
+		default: throw Error("invalid command: " + value);
 	}
 };
 

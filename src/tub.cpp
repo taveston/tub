@@ -8,6 +8,10 @@ int main(int argc, char* argv[])
         return tub::cli::kill_server();
     }
 
+    if (args.print_message_format) {
+	tub::cli::print_message_format();
+    }
+
     for (auto& cmd : args.get_commands) {
         tub::cli::fetch_object(cmd, args.watch);
 	}
