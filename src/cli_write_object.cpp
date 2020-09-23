@@ -9,8 +9,6 @@ using namespace tub::cli;
 using namespace std;
 
 namespace {
-    static auto filtration_schedule_regex = regex(R""("^(\d+)@(\d{1,2}):(\d{2})")"");
-
     pump_speed parse_pump_speed(string_view value)
     {
         if (value == "off"sv || value == "0"sv) {
@@ -70,43 +68,57 @@ namespace {
         return setpoints;
     }
 
-    filtration_schedule_entry parse_filtration_schedule_entry(string_view value, size_t& advance)
-    {
-        cmatch matches;
-
-        if (!regex_match(value.data(), value.data() + value.size(), matches, filtration_schedule_regex)) {
-            exit_failure("invalid filtration config");
-        }
-
-        int length_value = parse_int(string_view(matches[1].first, matches[1].length()));
-        int hour_value = parse_int(string_view(matches[2].first, matches[2].length()));
-        int minute_value = parse_int(string_view(matches[3].first, matches[3].length()));
-        advance = matches.length();
-
-        return {
-            .start_time = (hour_value * 60 * 60) + (minute_value * 60),
-            .duration = length_value * 60
-        };
-    }
-
     filtration_config parse_filtration_schedule(string_view value)
     {
+	static regex re(R""((\d+)@(\d{1,2}):(\d{2})(,)?)"");
         filtration_config config;
 
-        size_t next = 0;
+	auto first = value.data();
+	auto last = first + value.size();
+	cmatch match;
+
+	while (regex_search(first, last, match, re, regex_constants::match_continuous)) {
+		int length_value = parse_int(string_view(match[1].first, match[1].length()));
+		int hour_value = parse_int(string_view(match[2].first, match[2].length()));
+		int minute_value = parse_int(string_view(match[3].first, match[3].length()));
+		bool more = match[4].matched;
+
+		config.push_back({
+		    .start_time = (hour_value * 60 * 60) + (minute_value * 60),
+		    .duration = length_value * 60
+		});
+
+		if (!more && match[0].second != value.data() + value.size()) {
+		    exit_failure("invalid filtration config (expected ',')");
+		}
+
+		first = match[0].second;
+	}
+
+	/*
+        cmatch matches;
         while (!value.empty()) {
-            auto entry = parse_filtration_schedule_entry(value, next);
-            config.push_back(entry);
-            value.remove_prefix(next);
+		printf("parse %*s\n", value.size(), value.data());
+		if (!regex_match(value.data(), value.data() + value.size(), matches, filtration_schedule_regex)) {
+		    exit_failure("invalid filtration config (expected 'MM@HH:MM)");
+		}
 
-            if (!value.empty()) {
-                if (value.front() != ',') {
-                    exit_failure("invalid filtration config");
-                }
+		int length_value = parse_int(string_view(matches[1].first, matches[1].length()));
+		int hour_value = parse_int(string_view(matches[2].first, matches[2].length()));
+		int minute_value = parse_int(string_view(matches[3].first, matches[3].length()));
+		bool more = matches[4].matched;
 
-                value.remove_prefix(1);
-            }
-        }
+		config.push_back({
+		    .start_time = (hour_value * 60 * 60) + (minute_value * 60),
+		    .duration = length_value * 60
+		});
+
+		value.remove_prefix(matches.length());
+
+		if (!more && !value.empty()) {
+                    exit_failure("invalid filtration config (expected ',')");
+		}
+	}*/
 
         return config;
     }

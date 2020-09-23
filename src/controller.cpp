@@ -29,11 +29,15 @@ namespace {
 		};
 
 		auto since_timeout = relative_seconds(epoch_offsets.until_timeout);
+		auto since_cycle_start = relative_seconds(epoch_offsets.until_next_filtration_cycle);
 
 		return {
 			.until_timeout = since_timeout == controller_timer_state::none() ? since_timeout : -since_timeout,
 			.since_flow_started = relative_seconds(epoch_offsets.since_flow_started),
-			.since_flow_stopped = relative_seconds(epoch_offsets.since_flow_stopped)
+			.since_flow_stopped = relative_seconds(epoch_offsets.since_flow_stopped),
+			.since_heater_active = relative_seconds(epoch_offsets.since_heater_active),
+			.until_next_filtration_cycle = since_cycle_start == controller_timer_state::none() ? since_cycle_start : -since_cycle_start,
+			.next_cycle_duration = epoch_offsets.next_cycle_duration
 		};
 	}
 
