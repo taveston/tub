@@ -1,8 +1,7 @@
-import Client from "../../client";
+import { TubApiClient } from "../../api/tub";
 
 export default async (request, response) => {
-	const client = new Client();
-
+	const client = new TubApiClient();
 	try {
 		switch (request.method) {
 			case "GET":
