@@ -129,10 +129,16 @@ namespace {
 		}
 
         if (heat_required || timers.since_heater_active < heater_cooldown_time()) {
+			// continue to run the pump for a few seconds after heater shut off (otherwise the
+			// heater temperature briefly spikes)
             output.flags |= activate_flow;
         }
 
-        if (heat_required && heat_available(inputs, output.faults)) {
+		bool heat_available =
+			!(output.faults & (overheat_fault | critical_overheat_fault)) &&
+			(inputs.flags & flow_detected);
+
+        if (heat_required && heat_available) {
             output.flags |= activate_heater;
         }
 
@@ -149,11 +155,18 @@ namespace {
             output.flags |= activate_jets;
         }
 
-        // filter schedule
+        // activate pumps according to filtration schedule
         if (timers.until_next_filtration_cycle != controller_timer_state::none() &&
-                timers.until_next_filtration_cycle < 0) {
+			timers.until_next_filtration_cycle < 0 &&
+			timers.until_next_filtration_cycle > -timers.next_cycle_duration)
+		{
             output.flags |= filtration_cycle;
             output.flags |= activate_flow;
+
+			// also activate the secondary pumps briefly
+			if (timers.until_next_filtration_cycle > -10) {
+				output.flags |= activate_jets;
+			}
         }
 
 		return output;
