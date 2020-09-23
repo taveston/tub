@@ -54,6 +54,13 @@ namespace {
     setpoint_config parse_setpoints(string_view value)
     {
 		static regex re(R""((\d+(?:\.\d+))(,)?)"");
+
+		const char* first = value.data();
+		const char* last = first + value.size();
+		cmatch match;
+
+		setpoint_config setpoints;
+
 		while (regex_search(first, last, match, re, regex_constants::match_continuous)) {
 			float value = parse_float(string_view(match[1].first, match[1].length()));
 			bool more = match[2].matched;
@@ -63,6 +70,8 @@ namespace {
 			if (!more && match[0].second != last) {
 				exit_failure("invalid setpoint list (expected ',')");
 			}
+
+			last = match[0].second;
 		}
 
         return setpoints;

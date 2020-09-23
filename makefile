@@ -18,6 +18,9 @@ clean:
 
 rebuild: clean build
 
+install: build
+	cp $(target) /usr/local/bin
+
 bin/%: obj/%.o $(obj_except_target) | bin/
 	g++ $(link_flags) -o $@ $< $(obj_except_target)
 

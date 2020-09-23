@@ -10,14 +10,6 @@ using namespace tub;
 namespace {
     using clock = std::chrono::steady_clock;
 
-    constexpr bool heat_available(const controller_input_state& inputs, device_faults faults) noexcept
-    {
-		return (
-			!(faults & (overheat_fault | critical_overheat_fault)) &&
-			(inputs.flags & flow_detected)
-		);
-    }
-
 	constexpr controller_timer_state relative_timers(const controller_timer_state& epoch_offsets, clock::time_point time = clock::now())
 	{
 		auto relative_seconds = [t = time.time_since_epoch()](int seconds_since_epoch)
