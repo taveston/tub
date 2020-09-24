@@ -16,6 +16,162 @@ using namespace std;
 using namespace std::chrono;
 
 namespace {
+	struct socket_write_error : std::runtime_error {
+		socket_write_error() : std::runtime_error("socket write error")
+		{
+		}
+	};
+
+	class client_session {
+	public:
+		client_session(int socket)
+			: socket(socket)
+		{
+		}
+
+		~client_session()
+		{
+			if (socket) {
+				close(socket);
+			}
+		}
+
+		void write_response(service_result_code code)
+		{
+			write<service_response_message>({ code, service_object::none });
+		}
+
+		void write_response(controller_config body)
+		{
+			write_response(service_object::config, body);
+		}
+
+		void write_response(user_controls body)
+		{
+			write_response(service_object::controls, body);
+		}
+
+		void write_response(controller_input_state body)
+		{
+			write_response(service_object::input, body);
+		}
+
+		void write_response(controller_timer_state body)
+		{
+			write_response(service_object::timers, body);
+		}
+
+		void write_response(controller_output_state body)
+		{
+			write_response(service_object::outputs, body);
+		}
+
+		service_command_message read_request_header()
+		{
+			return read<service_command_message>();
+		}
+
+		controller_config read_config()
+		{
+			return read<controller_config>();
+		}
+
+		user_controls read_controls()
+		{
+			return read<user_controls>();
+		}
+
+	private:
+		template<class T>
+		T read()
+		{
+			T value;
+			read(socket, &value, sizeof(T));
+			return value;
+		}
+
+		template<class T>
+		void write(const T& value)
+		{
+			int result = send(socket, &value, sizeof(T), MSG_NOSIGNAL);
+			if (result == -1) {
+				throw socket_write_error();
+			}
+		}
+
+		template <class T>
+		void write_response(service_object body_type, const T& body)
+		{
+			write<service_response_message>({ service_result_code::ok, body_type });
+			write(body);
+		}
+
+		int socket;
+	};
+
+	void process_command(client_session& session, controller& logic, const service_command_message& header)
+	{
+		switch (header.command) {
+			case service_command::shutdown:
+				syslog(LOG_INFO, "processing command: shutdown");
+				session.write_response(service_result_code::ok);
+				break;
+
+			case service_command::read:
+				syslog(LOG_INFO, "processing command: read");
+				switch (message.object) {
+					case service_object::config:
+						session.write_response(logic.configuration());
+						break;
+
+					case service_object::controls:
+						session.write_response(logic.controls());
+						break;
+
+					case service_object::input:
+						session.write_response(logic.inputs());
+						break;
+
+					case service_object::output:
+						session.write_response(logic.outputs());
+						break;
+
+					case service_object::timers:
+						session.write_response(logic.timers());
+						break;
+
+					default:
+						session.write_response(service_result_code::bad_param);
+						break;
+				}
+
+			case service_command::write:
+				syslog(LOG_INFO, "processing command: write");
+				switch (message.object) {
+					case service_object::config:
+						syslog(LOG_NOTICE, "configuration change");
+						logic.configure(session.read_config());
+						session.write_response(logic.configuration());
+						break;
+
+					case service_object::controls:
+						syslog(LOG_NOTICE, "control state change");
+						logic.control(session.read_config());
+						session.write_response(logic.controls());
+						break;
+
+					default:
+						session.write_response(service_result_code::bad_param);
+						break;
+				}
+
+			default:
+				syslog(LOG_INFO, "unknown command ignored");
+				session.write_response(service_result_code::bad_param);
+				break;
+		};
+	}
+
     const char* format_notification(notification_type type)
     {
         switch (type) {
@@ -92,59 +248,6 @@ server::~server()
     unlink(socket_name());
 }
 
-service_response_message server::process_message(const service_command_message& message)
-{
-    switch (message.command) {
-        case service_command::shutdown:
-            syslog(LOG_INFO, "processing command: shutdown");
-            quit = true;
-            return { service_result_code::ok };
-
-        case service_command::read:
-            syslog(LOG_INFO, "processing command: read");
-            switch (message.object) {
-                case service_object::config:
-                    return { logic.configuration() };
-
-                case service_object::controls:
-                    return { logic.controls() };
-
-				case service_object::input:
-                    return { logic.inputs() };
-
-				case service_object::output:
-                    return { logic.outputs() };
-
-				case service_object::timers:
-                    return { logic.timers() };
-
-                default:
-                    return { service_result_code::bad_param };
-            }
-
-        case service_command::write:
-            syslog(LOG_INFO, "processing command: write");
-            switch (message.object) {
-                case service_object::config:
-		    syslog(LOG_NOTICE, "configuration change");
-                    logic.configure(message.data.config);
-                    return { logic.configuration() };
-
-                case service_object::controls:
-		    syslog(LOG_NOTICE, "control state change");
-                    logic.control(message.data.controls);
-                    return { logic.controls() };
-
-                default:
-                    return { service_result_code::bad_param };
-            }
-
-        default:
-            syslog(LOG_INFO, "unknown command ignored");
-            return { service_result_code::bad_param };
-    };
-}
-
 void server::run()
 {
     auto listener = thread([this]() { listen(); });
@@ -187,28 +290,16 @@ void server::listen()
             lock.unlock();
 
             syslog(LOG_DEBUG, "listening for client requests");
-            auto client = accept(listen_socket, NULL, NULL);
-            if (client < 0) {
+
+            auto client_socket = accept(listen_socket, NULL, NULL);
+            if (client_socket < 0) {
                 syslog(LOG_ERR, "failed to accept connection (errno = %i)", errno);
                 throw runtime_error("socket error");
             }
 
-            try {
-                syslog(LOG_INFO, "incoming connection");
-
-                service_command_message message;
-                if (read(client, &message, sizeof(message)) == sizeof(message)) {
-                    lock.lock();
-                    auto response = process_message(message);
-                    lock.unlock();
-                    syslog(LOG_DEBUG, "sending response message");
-                    write(client, &response, sizeof(response));
-                }
-            } catch (...) {
-                close(client);
-                throw;
-            }
-            close(client);
+			syslog(LOG_INFO, "incoming connection");
+			auto session = client_session(client_socket);
+			process_command(session, session.read_command());
             lock.lock();
         }
     }
