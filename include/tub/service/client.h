@@ -1,7 +1,7 @@
 #pragma once
-#include "tub/controller_state.h"
-#include "tub/user_controls.h"
-#include "tub/controller_config.h"
+#include "tub/controller/controller_state.h"
+#include "tub/controller/user_controls.h"
+#include "tub/controller/controller_config.h"
 
 namespace tub::service
 {

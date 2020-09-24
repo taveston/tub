@@ -4,11 +4,17 @@
 #include <getopt.h>
 #include <regex>
 
+using namespace std;
 using namespace tub::cli;
 
 namespace {
     static regex get_argument_regex(R""(^(\w+)(?:\.(\w+))$)"");
     static regex set_argument_regex(R""(^(\w+)(?:\.(\w+))=(.+)$)"");
+
+	[[noreturn]] void exit_failure(const char* message) {
+		perror(message);
+		exit(EXIT_FAILURE);
+	}
 
     command_get parse_get_arg(const char* value)
     {

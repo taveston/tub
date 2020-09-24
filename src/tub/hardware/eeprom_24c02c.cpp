@@ -16,18 +16,18 @@ void eeprom_24c02c::read(uint8_t address, uint8_t* buffer, uint_fast8_t count) c
 {
 	int_fast16_t remaining = count;
 	while (remaining > 0) {
-		device.read_i2c_block_data(address, buffer, min(static_cast<uint_fast8_t>(remaining), 32));
+		device.read_i2c_block_data(address, buffer, min<uint_fast8_t>(static_cast<uint_fast8_t>(remaining), 32));
 		remaining -= 32;
 		buffer += 32;
 		address += 32;
 	}
 }
 
-void eeprom_24c02c::write(uint8_t address, uint8_t* buffer, uint_fast8_t count) const
+void eeprom_24c02c::write(uint8_t address, const uint8_t* buffer, uint_fast8_t count)
 {
 	int_fast16_t remaining = count;
 	while (remaining > 0) {
-		device.write_i2c_block_data(address, buffer, min(static_cast<uint_fast8_t>(remaining), 32));
+		device.write_i2c_block_data(address, buffer, min<uint_fast8_t>(static_cast<uint_fast8_t>(remaining), 32));
 		remaining -= 32;
 		buffer += 32;
 		address += 32;

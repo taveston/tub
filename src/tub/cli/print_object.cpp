@@ -1,10 +1,11 @@
 #include "print_object.h"
 #include <initializer_list>
 #include <cstdlib>
+#include <cstdio>
 #include <string_view>
 
 using namespace std;
-using namespace tub::controller;
+using namespace tub;
 
 namespace {
     const char* format_pump_speed(pump_speed speed)
@@ -20,7 +21,8 @@ namespace {
                 return "rapid";
 
             default:
-                exit_failure("invalid pump speed");
+				perror("invalid pump speed");
+				exit(EXIT_FAILURE);
         }
     }
 
@@ -70,6 +72,13 @@ namespace {
         });
     }
 
+    void print_duration(int value)
+    {
+        if (value != controller_timer_state::none()) {
+            printf("%i", value);
+        }
+    }
+
     template <class T>
     int print_object(const T& object, string_view selector, initializer_list<pair<const char*, void(*)(const T&)>> formatters)
     {
@@ -84,96 +93,79 @@ namespace {
         }
         return lines;
     }
-
-    int print_config(const controller_config& config, string_view field = "")
-    {
-        return print_object(config, field, {
-            { "config.control_timeout", [](auto config){ printf("%i", config.control_timeout); } },
-            { "config.current_setpoint", [](auto config){ printf("%i", config.current_setpoint); }  },
-            { "config.setpoints", [](auto config){
-                bool first = true;
-                for (auto& entry : config.setpoints) {
-                    if (first) {
-                        printf("%.2f", entry);
-                        first = false;
-                    } else {
-                        printf(",%.2f", entry);
-                    }
-                }
-            } },
-            { "config.filtration_schedule", [](auto config){
-                bool first = true;
-                for (auto& entry : config.filtration_schedule) {
-                    auto duration_minutes = entry.duration / 60;
-                    auto start_minute = entry.start_time / 60;
-                    auto hour = start_minute / 60;
-                    auto minute = start_minute % 60;
-
-                    if (first) {
-                        printf("%i@%02i:%02i", duration_minutes, hour, minute);
-                        first = false;
-                    } else {
-                        printf(",%i@%02i:%02i", duration_minutes, hour, minute);
-                    }
-                }
-            } },
-        });
-    }
-
-    int print_controls(const user_controls& object, string_view field = "")
-    {
-        return print_object(object, field, {
-            { "controls.flow", [](auto obj){ printf("%s", format_pump_speed(obj.flow)); } },
-            { "controls.jets", [](auto obj){ printf("%s", format_pump_speed(obj.jets)); }  }
-        });
-    }
-
-    int print_input(const controller_input_state& object, string_view field = "")
-    {
-        return print_object(object, field, {
-            { "input.intake_temperature", [](auto obj){ printf("%.2f", obj.intake_temperature); } },
-            { "input.heater_temperature", [](auto obj){ printf("%.2f", obj.heater_temperature); } },
-            { "input.temp_sensor_voltage", [](auto obj){ printf("%.2f", obj.temp_sensor_voltage); } },
-            { "input.overheat_sensor_voltage", [](auto obj){ printf("%.2f", obj.overheat_sensor_voltage); } },
-            { "input.flags", [](auto obj) { print(obj.flags); } }
-        });
-    }
-
-    int print_output(const controller_output_state& object, string_view field = "")
-    {
-        return print_object(object, field, {
-            { "output.target_temperature", [](auto obj){ printf("%.2f", obj.target_temperature); } },
-            { "output.faults", [](auto obj){ print(obj.faults); } },
-            { "output.flags", [](auto obj){ print(obj.flags); } }
-        });
-    }
-
-    void print_duration(int value)
-    {
-        if (value != controller_timer_state::none()) {
-            printf("%i", value);
-        }
-    }
-
-    int print_timers(const controller_timer_state& object, string_view field = "")
-    {
-        return print_object(object, field, {
-            { "status.until_timeout", [](auto obj){ print_duration(obj.until_timeout); } },
-            { "status.since_flow_started", [](auto obj){ print_duration(obj.since_flow_started); } },
-            { "status.since_flow_stopped", [](auto obj){ print_duration(obj.since_flow_stopped); } },
-            { "status.since_heater_active", [](auto obj){ print_duration(obj.since_heater_active); } },
-            { "status.until_next_filtration_cycle", [](auto obj){ print_duration(obj.until_next_filtration_cycle); } },
-            { "status.next_cycle_duration", [](auto obj){ printf("%i", obj.next_cycle_duration); } },
-        });
-    }
 }
 
-void tub::cli::print_object(const controller_config& object)
+int tub::cli::print_object(const controller_config& object, string_view filter)
 {
-	print_config(object);
+	return ::print_object(object, filter, {
+		{ "config.control_timeout", [](auto config){ printf("%i", config.control_timeout); } },
+		{ "config.current_setpoint", [](auto config){ printf("%i", config.current_setpoint); }  },
+		{ "config.setpoints", [](auto config){
+			bool first = true;
+			for (auto& entry : config.setpoints) {
+				if (first) {
+					printf("%.2f", entry);
+					first = false;
+				} else {
+					printf(",%.2f", entry);
+				}
+			}
+		} },
+		{ "config.filtration_schedule", [](auto config){
+			bool first = true;
+			for (auto& entry : config.filtration_schedule) {
+				auto duration_minutes = entry.duration / 60;
+				auto start_minute = entry.start_time / 60;
+				auto hour = start_minute / 60;
+				auto minute = start_minute % 60;
+
+				if (first) {
+					printf("%i@%02i:%02i", duration_minutes, hour, minute);
+					first = false;
+				} else {
+					printf(",%i@%02i:%02i", duration_minutes, hour, minute);
+				}
+			}
+		} },
+	});
 }
 
-void tub::cli::print_object(const user_controls& object)
+int tub::cli::print_object(const user_controls& object, string_view filter)
 {
-	print_controls(object);
+	return ::print_object(object, filter, {
+		{ "controls.flow", [](auto obj){ printf("%s", format_pump_speed(obj.flow)); } },
+		{ "controls.jets", [](auto obj){ printf("%s", format_pump_speed(obj.jets)); }  }
+	});
+}
+
+int tub::cli::print_object(const controller_input_state& object, string_view filter)
+{
+	return ::print_object(object, filter, {
+		{ "input.intake_temperature", [](auto obj){ printf("%.2f", obj.intake_temperature); } },
+		{ "input.heater_temperature", [](auto obj){ printf("%.2f", obj.heater_temperature); } },
+		{ "input.temp_sensor_voltage", [](auto obj){ printf("%.2f", obj.temp_sensor_voltage); } },
+		{ "input.overheat_sensor_voltage", [](auto obj){ printf("%.2f", obj.overheat_sensor_voltage); } },
+		{ "input.flags", [](auto obj) { print(obj.flags); } }
+	});
+}
+
+int tub::cli::print_object(const controller_output_state& object, string_view filter)
+{
+	return ::print_object(object, filter, {
+		{ "output.target_temperature", [](auto obj){ printf("%.2f", obj.target_temperature); } },
+		{ "output.faults", [](auto obj){ print(obj.faults); } },
+		{ "output.flags", [](auto obj){ print(obj.flags); } }
+	});
+}
+
+int tub::cli::print_object(const controller_timer_state& object, string_view filter)
+{
+	return ::print_object(object, filter, {
+		{ "status.until_timeout", [](auto obj){ print_duration(obj.until_timeout); } },
+		{ "status.since_flow_started", [](auto obj){ print_duration(obj.since_flow_started); } },
+		{ "status.since_flow_stopped", [](auto obj){ print_duration(obj.since_flow_stopped); } },
+		{ "status.since_heater_active", [](auto obj){ print_duration(obj.since_heater_active); } },
+		{ "status.until_next_filtration_cycle", [](auto obj){ print_duration(obj.until_next_filtration_cycle); } },
+		{ "status.next_cycle_duration", [](auto obj){ printf("%i", obj.next_cycle_duration); } },
+	});
 }

@@ -2,9 +2,10 @@
 #include <mutex>
 #include <optional>
 #include "tub/hardware/unipi.h"
-#include "tub/controller.h"
-#include "tub/relays.h"
-#include "tub/sensors.h"
+#include "tub/controller/controller.h"
+#include "tub/controller/relays.h"
+#include "tub/controller/sensors.h"
+
 #include "message.h"
 
 namespace tub::service
@@ -23,9 +24,10 @@ namespace tub::service
 		service_response_message process_message(const service_command_message& message);
 
 		hardware::unipi unipi;
-		tub::relays relays = tub::relays(unipi);
-		tub::sensors sensors = tub::sensors(unipi);
-		tub::controller logic = tub::controller(relays, sensors);
+		tub::unipi_config_storage storage;
+		tub::relays relays;
+		tub::sensors sensors;
+		tub::controller logic;
 		int listen_socket = 0;
 		std::mutex sync;
 		std::exception_ptr listener_fault;

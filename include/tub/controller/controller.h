@@ -85,7 +85,7 @@ namespace tub
 		status_callback _status_change;
 		relays* _relays;
 		sensors* _sensors;
-		store* _store;
+		config_storage* _store;
 
 		user_controls _controls;
 		controller_config _config;

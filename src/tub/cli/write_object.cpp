@@ -1,16 +1,17 @@
-#include "tub/cli.h"
+#include "tub/cli/write_object.h"
+#include "tub/cli/print_object.h"
 #include "tub/service/client.h"
 
 #include <cstdlib>
 #include <charconv>
 #include <regex>
 
-using namespace tub::controller;
+using namespace tub;
 using namespace tub::cli;
 using namespace std;
 
 namespace {
-	void exit_failure(const char* message) {
+	[[noreturn]] void exit_failure(const char* message) {
 		perror(message);
 		exit(EXIT_FAILURE);
 	}

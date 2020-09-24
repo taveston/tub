@@ -48,7 +48,7 @@ unipi::unipi()
 	active_outputs = relays.get_gpio();
 }
 
-void unipi::write_eeprom(uint_fast8_t offset, const std::byte* buffer_start, uint_fast8_t length)
+void unipi::write_eeprom(uint_fast8_t offset, const uint8_t* buffer_start, uint_fast8_t length)
 {
 	const uint_fast8_t max_address = 0xe0;
 
@@ -59,7 +59,7 @@ void unipi::write_eeprom(uint_fast8_t offset, const std::byte* buffer_start, uin
 	rom.write(offset, buffer_start, length);
 }
 
-void unipi::read_eeprom(std::uint8_t offset, std::byte* buffer_start, std::uint8_t length)
+void unipi::read_eeprom(uint8_t offset, uint8_t* buffer_start, std::uint8_t length)
 {
 	rom.read(offset, buffer_start, length);
 }

@@ -1,5 +1,5 @@
 #pragma once
-#include "hardware/unipi.h"
+#include "tub/hardware/unipi.h"
 
 namespace tub {
 	struct config_storage {
@@ -16,6 +16,6 @@ namespace tub {
 		virtual controller_config read() override;
 
 	private:
-		unipi* device;
+		hardware::unipi* device;
 	};
 }

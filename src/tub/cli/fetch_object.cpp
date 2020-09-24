@@ -1,4 +1,6 @@
 #include "fetch_object.h"
+#include "print_object.h"
+#include "tub/service/client.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -32,23 +34,23 @@ int tub::cli::fetch_object(const command_get& cmd, bool watch)
 
         auto service_client = tub::service::client();
         if (cmd.object == "config"sv || cmd.object.empty()) {
-            backtrack += print_config(service_client.configuration(), cmd.field);
+            backtrack += print_object(service_client.configuration(), cmd.field);
         }
 
         if (cmd.object == "controls"sv || cmd.object.empty()) {
-            backtrack += print_controls(service_client.controls(), cmd.field);
+            backtrack += print_object(service_client.controls(), cmd.field);
         }
 
         if (cmd.object == "input"sv || cmd.object.empty()) {
-            backtrack += print_input(service_client.inputs(), cmd.field);
+            backtrack += print_object(service_client.inputs(), cmd.field);
         }
 
         if (cmd.object == "output"sv || cmd.object.empty()) {
-            backtrack += print_output(service_client.outputs(), cmd.field);
+            backtrack += print_object(service_client.outputs(), cmd.field);
         }
 
         if (cmd.object == "timers"sv || cmd.object.empty()) {
-            backtrack += print_timers(service_client.timers(), cmd.field);
+            backtrack += print_object(service_client.timers(), cmd.field);
         }
 
         if (watch) {

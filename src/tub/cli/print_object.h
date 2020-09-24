@@ -1,7 +1,11 @@
 #pragma once
-#include "service/message.h"
+#include <string_view>
+#include "tub/service/message.h"
 
 namespace tub::cli {
-	void print_object(const controller_config& object);
-	void print_object(const user_controls& object);
+	int print_object(const controller_config& object, std::string_view filter = std::string_view());
+	int print_object(const user_controls& object, std::string_view filter = std::string_view());
+	int print_object(const controller_input_state& object, std::string_view filter = std::string_view());
+	int print_object(const controller_output_state& object, std::string_view filter = std::string_view());
+	int print_object(const controller_timer_state& object, std::string_view filter = std::string_view());
 }

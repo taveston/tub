@@ -1,4 +1,4 @@
-#include "tub/cli.h"
+#include "tub/cli/kill_server.h"
 #include "tub/service/client.h"
 
 #include <cstdio>

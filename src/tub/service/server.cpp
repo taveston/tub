@@ -47,6 +47,7 @@ namespace {
 }
 
 server::server()
+	: storage(unipi), relays(unipi), sensors(unipi), logic(relays, sensors, storage)
 {
     logic.subscribe([](notification_type type) {
         const char* msg = format_notification(type);

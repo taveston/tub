@@ -1,5 +1,6 @@
 #include "tub/hardware/gpio.h"
 
+#include <algorithm>
 #include <iomanip>
 #include <iostream>
 #include <mutex>
@@ -151,9 +152,13 @@ void i2c_device::read_i2c_block_data(uint_fast8_t reg, uint8_t* buffer, unsigned
 	}
 }
 
-void i2c_device::write_i2c_block_data(uint_fast8_t reg, uint8_t* buffer, unsigned int count) const
+void i2c_device::write_i2c_block_data(uint_fast8_t reg, const uint8_t* buffer, unsigned int count) const
 {
-	auto result = i2cWriteI2CBlockData(handle, reg, reinterpret_cast<char*>(buffer), count);
+	// because prototype is not const for some reason
+	char local[32] = { };
+	copy_n(reinterpret_cast<const char*>(buffer), min(count, 32u), local);
+
+	auto result = i2cWriteI2CBlockData(handle, reg, local, count);
 	if (result < 0) {
 		throw gpio_error(format_i2c_error("failed to write to device", address, result));
 	}
