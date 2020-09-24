@@ -1,4 +1,7 @@
-#include "tub/cli.h"
+#include "tub/cli/command_arguments.h"
+#include "tub/cli/kill_server.h"
+#include "tub/cli/fetch_object.h"
+#include "tub/cli/write_object.h"
 
 int main(int argc, char* argv[])
 {

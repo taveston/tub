@@ -56,11 +56,11 @@ int main()
 		return EXIT_SUCCESS;
 	} catch (std::exception& ex) {
 		syslog(
-			LOG_NOTICE, 
-			"terminating due to unhandled exception: %s (%s)", 
-			ex.what(), 
+			LOG_NOTICE,
+			"terminating due to unhandled exception: %s (%s)",
+			ex.what(),
 			abi::__cxa_demangle(typeid(ex).name(), NULL, NULL, NULL));
-	
+
 		return EXIT_FAILURE;
 	} catch (...) {
 		syslog(LOG_NOTICE, "terminating due to unhandled exception: UNKNOWN");

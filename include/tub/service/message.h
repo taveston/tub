@@ -18,7 +18,8 @@ namespace tub::service
 	enum class service_command : int {
         shutdown = 1,
         read,
-        write
+        write,
+		watch
     };
 
 	enum class service_object : int {
@@ -33,15 +34,19 @@ namespace tub::service
 	struct service_command_message {
         service_command command;
 		service_object object;
+		/*
         union {
             controller_config config;
             user_controls controls;
         } data = {};
+		*/
     };
 
 	struct service_response_message {
 		service_result_code result;
 		service_object object;
+
+		/*
         union {
             controller_config config;
             user_controls controls;
@@ -67,5 +72,6 @@ namespace tub::service
 
         service_response_message(controller_timer_state state)
             : result(service_result_code::ok), object(service_object::timers), data{ .timers = state } { }
+		*/
     };
 }

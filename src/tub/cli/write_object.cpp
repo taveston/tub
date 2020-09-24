@@ -5,11 +5,16 @@
 #include <charconv>
 #include <regex>
 
-using namespace tub;
+using namespace tub::controller;
 using namespace tub::cli;
 using namespace std;
 
 namespace {
+	void exit_failure(const char* message) {
+		perror(message);
+		exit(EXIT_FAILURE);
+	}
+
     pump_speed parse_pump_speed(string_view value)
     {
         if (value == "off"sv || value == "0"sv) {

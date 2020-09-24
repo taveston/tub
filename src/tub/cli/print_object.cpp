@@ -1,16 +1,10 @@
-#include "tub/cli.h"
-#include "tub/service/client.h"
-
-#include <algorithm>
-#include <cstdio>
-#include <cstdlib>
+#include "print_object.h"
 #include <initializer_list>
+#include <cstdlib>
 #include <string_view>
-#include <thread>
 
 using namespace std;
-using namespace tub;
-using namespace tub::cli;
+using namespace tub::controller;
 
 namespace {
     const char* format_pump_speed(pump_speed speed)
@@ -172,58 +166,6 @@ namespace {
             { "status.next_cycle_duration", [](auto obj){ printf("%i", obj.next_cycle_duration); } },
         });
     }
-}
-
-int tub::cli::fetch_object(const command_get& cmd, bool watch)
-{
-    const string_view valid_objects[] = {
-        ""sv,
-        "config"sv,
-        "controls"sv,
-        "input"sv,
-        "output"sv,
-        "timers"sv
-    };
-
-    if (find(begin(valid_objects), end(valid_objects), cmd.object) == end(valid_objects)) {
-        exit_failure("invalid object for get");
-    }
-
-    int backtrack = 0;
-    do {
-        if (backtrack != 0) {
-            printf("\x1b[%iF", backtrack);
-            backtrack = 0;
-        }
-
-        auto service_client = tub::service::client();
-        if (cmd.object == "config"sv || cmd.object.empty()) {
-            backtrack += print_config(service_client.configuration(), cmd.field);
-        }
-
-        if (cmd.object == "controls"sv || cmd.object.empty()) {
-            backtrack += print_controls(service_client.controls(), cmd.field);
-        }
-
-        if (cmd.object == "input"sv || cmd.object.empty()) {
-            backtrack += print_input(service_client.inputs(), cmd.field);
-        }
-
-        if (cmd.object == "output"sv || cmd.object.empty()) {
-            backtrack += print_output(service_client.outputs(), cmd.field);
-        }
-
-        if (cmd.object == "timers"sv || cmd.object.empty()) {
-            backtrack += print_timers(service_client.timers(), cmd.field);
-        }
-
-        if (watch) {
-            this_thread::sleep_for(500ms);
-        }
-    }
-    while (watch);
-
-    return EXIT_SUCCESS;
 }
 
 void tub::cli::print_object(const controller_config& object)

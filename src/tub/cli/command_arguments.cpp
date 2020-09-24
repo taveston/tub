@@ -1,12 +1,9 @@
-#include "tub/cli.h"
-#include "tub/service/client.h"
+#include "command_arguments.h"
+#include "print_usage.h"
 
-#include <cstdio>
 #include <getopt.h>
 #include <regex>
 
-using namespace std;
-using namespace tub;
 using namespace tub::cli;
 
 namespace {
@@ -45,12 +42,6 @@ namespace {
             .value = string_view(matches[3].first, matches[3].length())
         };
     }
-}
-
-void tub::cli::exit_failure(const char* message)
-{
-    perror(message);
-    exit(EXIT_FAILURE);
 }
 
 command_arguments tub::cli::parse_command_line(int argc, char* argv[])
@@ -100,25 +91,5 @@ command_arguments tub::cli::parse_command_line(int argc, char* argv[])
     }
 
     return args;
-}
-
-void tub::cli::print_usage(const char* program_name)
-{
-    printf(
-        "usage:\n"
-        "  %1$s -k\n"
-        "  %1$s -g [<object>[.<key>]] ...\n"
-        "  %1$s -w [<object>[.<key>]] \n"
-        "  %1$s -s <object>.<key>=<value> ... )\n"
-        "\n",
-        program_name
-    );
-}
-
-int tub::cli::kill_server()
-{
-    tub::service::client service_client;
-    service_client.shutdown_server();
-    return EXIT_SUCCESS;
 }
 

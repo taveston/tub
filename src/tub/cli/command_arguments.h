@@ -2,8 +2,6 @@
 #include <string_view>
 #include <vector>
 
-#include "service/message.h"
-
 namespace tub::cli {
     struct command_get {
         std::string_view object;
@@ -24,12 +22,4 @@ namespace tub::cli {
     };
 
     command_arguments parse_command_line(int argc, char* argv[]);
-    void print_usage(const char* program_name);
-    int fetch_object(const command_get& cmd, bool watch);
-    int write_object(const command_set& cmd);
-    int kill_server();
-    [[noreturn]] void exit_failure(const char* message);
-
-	void print_object(const controller_config& object);
-	void print_object(const user_controls& object);
 }
