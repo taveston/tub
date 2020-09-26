@@ -1,130 +1,137 @@
-#include "tub/service/client.h"
+#include "client.h"
 #include "tub/service/message.h"
 
 #include <unistd.h>
 #include <sys/socket.h>
-#include <sys/un.h>
-
 #include <stdexcept>
 
-#include <errno.h>
-
 using namespace std;
-using namespace tub;
 using namespace tub::service;
 
 namespace {
-	struct connection {
-		connection()
-		{
-			client_socket = socket(AF_UNIX, SOCK_STREAM, 0);
-			if (client_socket < 0) {
-				throw runtime_error("error opening socket");
-			}
-
-			sockaddr_un address = { 0 };
-			address.sun_family = AF_UNIX;
-			strcpy(address.sun_path, socket_name());
-
-			if (connect(client_socket, reinterpret_cast<sockaddr*>(&address), sizeof(address)) != 0) {
-				throw runtime_error("connection error");
-			}
+	void check_response(object_type expected)
+	{
+		auto response = conn.receive_response();
+		if (response.result != service_result_code::ok)
+			throw runtime_error("request failed");
 		}
 
-		~connection()
-		{
-			close(client_socket);
+		if (response.object != expected) {
+			throw runtime_error("unexpected response");
 		}
+	}
 
-		service_response_message send_message(const service_command_message& msg)
-		{
-			if (write(client_socket, &msg, sizeof(msg)) != sizeof(msg)) {
-				throw runtime_error("socket write failed");
-			}
+	void execute_fetch(connection& conn, object_type& object)
+	{
+		conn.transmit(service_command::read, object);
+		check_response(object);
+	}
+}
 
-			service_response_message result;
-			int bytes_read = read(client_socket, &result, sizeof(result));
-			if (bytes_read != sizeof(result)) {
-				printf("%i != %i\n", bytes_read, sizeof(result));
-				throw runtime_error("socket read failed");
-			}
+client::client()
+{
+	client_socket = socket(AF_UNIX, SOCK_STREAM, 0);
+	if (client_socket < 0) {
+		throw runtime_error("error opening socket");
+	}
 
-			if (result.result != service_result_code::ok) {
-				throw runtime_error("service error");
-			}
-			return result;
-		}
+	sockaddr_un address = { 0 };
+	address.sun_family = AF_UNIX;
+	strcpy(address.sun_path, socket_name());
 
-	private:
-		int client_socket;
-	};
+	if (connect(client_socket, reinterpret_cast<sockaddr*>(&address), sizeof(address)) != 0) {
+		throw runtime_error("connection error");
+
+	connection = connection(client_socket);
+}
+
+client::~client()
+{
+	connection.close();
 }
 
 void client::shutdown_server()
 {
-	connection().send_message({
-        .command = service_command::shutdown
-	});
+	connection.transmit(service_command::shutdown);
+	check_response(object_type::none);
+	connection.close();
+}
+
+any_object client::start_watch(const object_type_list& objects)
+{
+	connection.transmit(service_command::watch, object_type::multiple);
+	connection.transmit(objects);
+	return continue_watch();
+}
+
+any_object client::continue_watch()
+{
+	auto response = connection.receive_response();
+	if (response.result != service_result_code::ok) {
+		throw runtime_error("request failed");
+	}
+
+	switch (response.object) {
+		case object_type::config:
+			return connection.receive_config();
+
+		case object_type::controls:
+			return connection.receive_controls();
+
+		case object_type::input:
+			return connection.receive_inputs();
+
+		case object_type::output:
+			return connection.receive_outputs();
+
+		case object_type::timers:
+			return connection.receive_timers();
+
+		default:
+			throw runtime_error("unexpected response");
+	}
 }
 
 controller_config client::configuration()
 {
-	return connection().send_message({
-        .command = service_command::read,
-        .object = service_object::config
-	}).data.config;
+	execute_fetch(connection, object_type::config);
+	return connection.receive_config();
 }
 
 controller_input_state client::inputs()
 {
-	return connection().send_message({
-        .command = service_command::read,
-        .object = service_object::input
-	}).data.input;
+	execute_fetch(connection, object_type::input);
+	return connection.receive_config();
 }
 
 controller_output_state client::outputs()
 {
-	return connection().send_message({
-        .command = service_command::read,
-        .object = service_object::output
-	}).data.output;
+	execute_fetch(connection, object_type::output);
+	return connection.receive_outputs();
 }
 
 controller_timer_state client::timers()
 {
-	return connection().send_message({
-        .command = service_command::read,
-        .object = service_object::timers
-	}).data.timers;
+	execute_fetch(connection, object_type::timers);
+	return connection.receive_timers();
 }
 
 user_controls client::controls()
 {
-	return connection().send_message({
-        .command = service_command::read,
-        .object = service_object::controls
-	}).data.controls;
+	execute_fetch(connection, object_type::controls);
+	return connection.receive_controls();
 }
 
 controller_config client::configure(controller_config config)
 {
-	service_command_message msg = {
-		.command = service_command::write,
-		.object = service_object::config
-	};
-	msg.data.config = config;
-
-	return connection().send_message(msg).data.config;
+	connection.transmit(service_command::write, object_type::config);
+	check_response(object_type::config);
+	return connection.receive_config();
 }
 
 user_controls client::control(user_controls controls)
 {
-	service_command_message msg = {
-		.command = service_command::write,
-		.object = service_object::controls
-	};
-	msg.data.controls = controls;
-
-	return connection().send_message(msg).data.controls;
+	connection.transmit(service_command::write, object_type::controls);
+	check_response(object_type::controls);
+	return connection.receive_controls();
 }

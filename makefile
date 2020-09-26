@@ -7,15 +7,15 @@ controller_obj := $(controller_src:src/%.cpp=obj/%.o)
 service_src := $(wildcard src/tub/service/*.cpp)
 service_obj := $(service_src:src/%.cpp=obj/%.o)
 
+service_obj := $(patsubst src/%.cpp, obj/%.o, $(wildcard src/tub/service/*.cpp))
+
 src := $(shell find src -name "*.cpp")
 obj := $(src:src/%.cpp=obj/%.o)
 
-debug_flags := -g3
-
 CXX := g++
-CPPFLAGS := -std=c++2a -Wall -Wfatal-errors -Wno-attributes -I./include -I./src -MMD $(release_flags)
+CPPFLAGS := -std=c++2a -Wall -Wfatal-errors -Wno-attributes -I./include -I./src -MMD -O3 -lto
 LDFLAGS := -O3 -flto
-LDLIBS := -lpigpio -lpthread 
+LDLIBS := -lpigpio -lpthread
 
 build: bin/unipiutil bin/tub bin/tubd
 
@@ -27,21 +27,24 @@ rebuild: clean build
 install: build
 	cp $(target) /usr/local/bin
 
-bin/unipiutil: obj/unipiutil.o $(hardware_obj)
-	mkdir -p $(dir $@)
+bin/unipiutil: obj/unipiutil.o $(hardware_obj) | bin/
 	$(CXX) $(LDFLAGS) $(LDLIBS) -o $@ $^
 
-bin/tub: obj/tub.o $(cli_obj) $(service_obj)
-	mkdir -p $(dir $@)
+bin/tub: obj/tub.o $(cli_obj) $(service_obj) | bin/
 	$(CXX) $(LDFLAGS) $(LDLIBS) -o $@ $^
 
-bin/tubd: obj/tubd.o $(service_obj) $(controller_obj) $(hardware_obj)
-	mkdir -p $(dir $@)
+bin/tubd: obj/tubd.o $(service_obj) $(controller_obj) $(hardware_obj) | bin/
 	$(CXX) $(LDFLAGS) $(LDLIBS) -o $@ $^
 
 $(obj): obj/%.o: src/%.cpp
-	mkdir -p $(dir $@)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
 
-include $(wildcard $(obj:%.o=%.d))
+obj/%/:
+	mkdir -p $(dir $@)
 
+bin/:
+	mkdir -p bin/
+
+$(foreach obj,$(obj),$(eval $(obj): | $(dir $(obj))))
+
+include $(wildcard $(obj:%.o=%.d))
