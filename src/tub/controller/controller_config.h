@@ -1,5 +1,6 @@
 #pragma once
 #include <algorithm>
+#include <iterator>
 #include "tub/utils/fixed_vector.h"
 
 namespace tub {
@@ -24,6 +25,16 @@ namespace tub {
 		filtration_schedule_entry filtration_schedule[max_filtration_entries];
 	};
 
+	inline bool operator==(const filtration_schedule_entry& a, const filtration_schedule_entry& b)
+	{
+		return a.start_time == b.start_time && a.duration == b.duration;
+	}
+
+	inline bool operator!=(const filtration_schedule_entry& a, const filtration_schedule_entry& b)
+	{
+		return !(a == b);
+	}
+
 	inline bool operator==(const controller_config& a, const controller_config& b)
 	{
         using std::begin, std::end, std::equal;
@@ -35,7 +46,7 @@ namespace tub {
                 begin(b.setpoints), end(b.setpoints)
             ) &&
             equal(
-                begin(a.filtration_schedule), end(a.filtration_schedule)
+                begin(a.filtration_schedule), end(a.filtration_schedule),
                 begin(b.filtration_schedule), end(b.filtration_schedule)
             )
         );

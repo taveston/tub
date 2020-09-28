@@ -30,7 +30,7 @@ install: build
 bin/unipiutil: obj/unipiutil.o $(hardware_obj) | bin/
 	$(CXX) $(LDFLAGS) $(LDLIBS) -o $@ $^
 
-bin/tub: obj/tub.o $(cli_obj) $(service_obj) | bin/
+bin/tub: obj/tub.o $(cli_obj) $(service_obj) $(controller_obj) $(hardware_obj) | bin/
 	$(CXX) $(LDFLAGS) $(LDLIBS) -o $@ $^
 
 bin/tubd: obj/tubd.o $(service_obj) $(controller_obj) $(hardware_obj) | bin/

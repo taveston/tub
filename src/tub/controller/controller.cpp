@@ -1,5 +1,5 @@
-#include "tub/controller.h"
-#include "tub/defaults.h"
+#include "controller.h"
+#include "defaults.h"
 
 #include <syslog.h>
 
@@ -36,7 +36,7 @@ namespace {
 
 	controller_input_state read_inputs(const tub::sensors& sensors, const tub::relays& relays) noexcept
 	{
-		controller_input_state state;
+		controller_input_state state = {};
         state.intake_temperature = sensors.water_temperature();
         state.heater_temperature = sensors.heater_temperature();
         state.temp_sensor_voltage = sensors.temp_sensor_voltage();
@@ -73,7 +73,7 @@ namespace {
 			const controller_input_state& input,
 			const controller_timer_state& timers) noexcept
 	{
-        device_faults faults;
+        device_faults faults = {};
 
         if ((input.flags & flow_active) && !(input.flags & flow_detected) &&
 			(timers.since_flow_started > flow_switch_close_delay()))
@@ -108,7 +108,7 @@ namespace {
 			const user_controls& controls,
 			const controller_config& config)
 	{
-		controller_output_state output;
+		controller_output_state output = {};
 
 		output.faults = check_faults(inputs, timers);
 		output.target_temperature = config.setpoints[config.current_setpoint];
@@ -166,10 +166,14 @@ namespace {
 	}
 }
 
-controller::controller(tub::relays& relays, tub::sensors& sensors) :
+controller::controller(
+		tub::relays& relays,
+		tub::sensors& sensors,
+		tub::config_storage& store) :
 	_status_change([](auto) {}),
 	_relays(&relays),
 	_sensors(&sensors),
+	_store(&store),
     _controls(default_controls()),
     _config(default_configuration())
 {
@@ -214,7 +218,7 @@ void controller::configure(controller_config config) noexcept
     setpoint_count = max(setpoint_count, 1);
 
     for (int i = 0; i < setpoint_count; ++i) {
-        config.setpoints[i] = clamp(setpoint, minimum_temperature(), maximum_temperature());
+        config.setpoints[i] = clamp(config.setpoints[i], minimum_temperature(), maximum_temperature());
     }
 
     config.current_setpoint = min(config.current_setpoint, setpoint_count);

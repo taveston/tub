@@ -4,20 +4,21 @@
 #include <sys/types.h>
 #include <sys/socket.h>
 
-using namespace std;
+using namespace tub::service;
+using namespace tub;
 using namespace std;
 
 namespace {
 	template<class T>
-	T receive_object(int socket)
+	T receive_raw(int socket)
 	{
-		T result;
-		auto result = ::recv(socket, &result, sizeof(T), MSG_WAITALL);
+		T object;
+		ssize_t result = ::recv(socket, &object, sizeof(T), MSG_WAITALL);
 		if (result != sizeof(T)) {
 			throw connection_error();
 		}
 
-		return result;
+		return object;
 	}
 
 	template<class T>
@@ -28,13 +29,6 @@ namespace {
 			throw connection_error();
 		}
 	}
-
-	template <class T>
-	void transmit_object(int socket, object_type body_type, const T& body)
-	{
-		transmit_raw(socket, service_response_message{ service_result_code::ok, body_type });
-		transmit_raw(socket, body);
-	}
 }
 
 connection::connection(int socket)
@@ -44,7 +38,7 @@ connection::connection(int socket)
 
 connection::~connection()
 {
-	close(socket);
+	close();
 }
 
 connection::connection(connection&& other)
@@ -58,81 +52,82 @@ connection& connection::operator=(connection&& other)
 	close();
 	socket = other.socket;
 	other.socket = 0;
+	return *this;
 }
 
-void connection::transmit(service_result_code code)
+void connection::transmit_response(result_code code, object_type object)
 {
-	connection::transmit_raw(socket, response_message{ code, service_object::none });
+	transmit_raw(socket, response_message{ code, no_object });
 }
 
-void connection::transmit(service_command command, object_type object)
+void connection::transmit_request(service_command command, object_type object)
 {
 	transmit_raw(socket, request_message{ command, object });
 }
 
-void connection::transmit(const object_type_list& objects)
+void connection::transmit_object(const controller_config& body)
 {
-	transmit_raw(socket, objects);
+	transmit_response(result_code::ok, config_object);
+	transmit_raw(socket, body);
 }
 
-void connection::transmit(const controller_config& body)
+void connection::transmit_object(const user_controls& body)
 {
-	transmit_object(socket, service_object::config, body);
+	transmit_response(result_code::ok, controls_object);
+	transmit_raw(socket, body);
 }
 
-void connection::transmit(const user_controls& body)
+void connection::transmit_object(const controller_input_state& body)
 {
-	transmit_object(socket, service_object::controls, body);
+	transmit_response(result_code::ok, input_object);
+	transmit_raw(socket, body);
 }
 
-void connection::transmit(const controller_input_state& body)
+void connection::transmit_object(const controller_timer_state& body)
 {
-	transmit_object(socket, service_object::input, body);
+	transmit_response(result_code::ok, timers_object);
+	transmit_raw(socket, body);
 }
 
-void connection::transmit(const controller_timer_state& body)
+void connection::transmit_object(const controller_output_state& body)
 {
-	transmit_object(socket, service_object::timers, body);
+	transmit_response(result_code::ok, output_object);
+	transmit_raw(socket, body);
 }
 
-void connection::transmit(const controller_output_state& body)
+request_message connection::receive_request()
 {
-	transmit_object(socket, service_object::outputs, body);
+	return receive_raw<request_message>(socket);
 }
 
-service_command_message connection::receive_header()
+response_message connection::receive_response()
 {
-	return receive_object<service_command_message>(socket);
+	return receive_raw<response_message>(socket);
 }
 
 controller_config connection::receive_config()
 {
-	return receive_object<controller_config>(socket);
+	return receive_raw<controller_config>(socket);
 }
 
 user_controls connection::receive_controls()
 {
-	return receive_object<user_controls>(socket);
+	return receive_raw<user_controls>(socket);
 }
 
 controller_input_state connection::receive_inputs()
 {
-	return receive_object<controller_input_state>(socket);
+	return receive_raw<controller_input_state>(socket);
 }
 
 controller_output_state connection::receive_outputs()
 {
-	return receive_object<controller_output_state>(socket);
+	return receive_raw<controller_output_state>(socket);
 }
 
 controller_timer_state connection::receive_timers()
 {
-	return receive_object<controller_timer_state>(socket);
-}
-
-object_type_list connection::recieve_object_type_list()
-{
-	return receive_object<object_type_list>(socket);
+	return receive_raw<controller_timer_state>(socket);
 }
 
 void connection::close()

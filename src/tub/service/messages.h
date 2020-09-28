@@ -60,7 +60,7 @@ namespace tub::service
     };
 
     template <class T>
-    constexpr object_type get_object_types()
+    constexpr object_type get_object_type()
     {
         if constexpr (std::is_same_v<T, controller_config>)
             return config_object;
@@ -80,9 +80,9 @@ namespace tub::service
         return no_object;
     }
 
-    template <class T, class ...Others>
+    template <class ...T>
     constexpr object_type get_object_types()
     {
-        return get_object_types<T>() | (get_object_types<Others>() | ...);
+        return (get_object_type<T>() | ...);
     }
 }

@@ -1,4 +1,4 @@
-#include "tub/relays.h"
+#include "relays.h"
 
 using namespace tub;
 

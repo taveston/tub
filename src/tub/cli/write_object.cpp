@@ -68,9 +68,7 @@ namespace {
 		const char* last = first + value.size();
 		cmatch match;
 
-		setpoint_list setpoints = {};
 		int i = 0;
-
 		while (regex_search(first, last, match, re, regex_constants::match_continuous)) {
 			float value = parse_float(string_view(match[1].first, match[1].length()));
 			bool more = match[2].matched;
@@ -90,8 +88,6 @@ namespace {
         while (i != max_setpoints) {
             setpoints[i++] = 0.0f;
         }
-
-        return setpoints;
     }
 
     void parse_filtration_schedule(string_view value, filtration_schedule_entry* entries)
@@ -128,8 +124,6 @@ namespace {
         while (i != max_filtration_entries) {
 			entries[i++] = { .start_time = 0, .duration = 0 };
         }
-
-        return config;
     }
 
     user_controls set_field(user_controls object, string_view field, string_view value) {

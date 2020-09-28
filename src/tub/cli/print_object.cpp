@@ -41,7 +41,7 @@ namespace {
         }
     }
 
-    void print(input_flags state) {
+    void print_input_flags(input_flags state) {
         print_flags(state, {
             { flow_active_normal, "flow_active_normal" },
             { flow_active_rapid, "flow_active_rapid" },
@@ -52,7 +52,7 @@ namespace {
         });
     }
 
-    void print(device_faults state) {
+    void print_faults(device_faults state) {
         print_flags(state, {
             { critical_overheat_fault, "critical_overheat_fault" },
             { flow_switch_fault, "flow_switch_fault" },
@@ -61,7 +61,7 @@ namespace {
         });
     }
 
-    void print(output_flags state) {
+    void print_output_flags(output_flags state) {
         print_flags(state, {
             { activate_heater, "activate_heater" },
             { activate_flow, "activate_flow" },
@@ -102,7 +102,7 @@ int tub::cli::print_object(const controller_config& object, string_view filter)
 		{ "config.current_setpoint", [](auto config){ printf("%i", config.current_setpoint); }  },
 		{ "config.setpoints", [](auto config){
 			bool first = true;
-			for (auto& entry : config.setpoints.entries) {
+			for (auto& entry : config.setpoints) {
 				if (entry != 0.0f) {
 					if (first) {
 						printf("%.2f", entry);
@@ -115,7 +115,7 @@ int tub::cli::print_object(const controller_config& object, string_view filter)
 		} },
 		{ "config.filtration_schedule", [](auto config){
 			bool first = true;
-			for (auto& entry : config.filtration_schedule.entries) {
+			for (auto& entry : config.filtration_schedule) {
 				if (entry.duration != 0) {
 					auto duration_minutes = entry.duration / 60;
 					auto start_minute = entry.start_time / 60;
@@ -149,7 +149,7 @@ int tub::cli::print_object(const controller_input_state& object, string_view fil
 		{ "input.heater_temperature", [](auto obj){ printf("%.2f", obj.heater_temperature); } },
 		{ "input.temp_sensor_voltage", [](auto obj){ printf("%.2f", obj.temp_sensor_voltage); } },
 		{ "input.overheat_sensor_voltage", [](auto obj){ printf("%.2f", obj.overheat_sensor_voltage); } },
-		{ "input.flags", [](auto obj) { print(obj.flags); } }
+		{ "input.flags", [](auto obj) { print_input_flags(obj.flags); } }
 	});
 }
 
@@ -157,8 +157,8 @@ int tub::cli::print_object(const controller_output_state& object, string_view fi
 {
 	return ::print_object(object, filter, {
 		{ "output.target_temperature", [](auto obj){ printf("%.2f", obj.target_temperature); } },
-		{ "output.faults", [](auto obj){ print(obj.faults); } },
-		{ "output.flags", [](auto obj){ print(obj.flags); } }
+		{ "output.faults", [](auto obj){ print_faults(obj.faults); } },
+		{ "output.flags", [](auto obj){ print_output_flags(obj.flags); } }
 	});
 }
 

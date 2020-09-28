@@ -1,11 +1,13 @@
 #include "client.h"
-#include "tub/service/message.h"
+#include "tub/service/messages.h"
 
 #include <unistd.h>
 #include <sys/socket.h>
+#include <sys/un.h>
 #include <stdexcept>
 
 using namespace std;
+using namespace tub;
 using namespace tub::service;
 
 namespace {
@@ -23,8 +25,8 @@ namespace {
     template <class T>
     T query_single(service::client& client)
     {
-        constexpr auto type = get_object_type<T>();
-        static_assert(type != object_type::none);
+        constexpr auto type = get_object_types<T>();
+        static_assert(type != no_object);
 
         client.send_query(type);
         auto result = client.recieve();
@@ -38,7 +40,7 @@ namespace {
 
 client::client()
 {
-	client_socket = socket(AF_UNIX, SOCK_STREAM, 0);
+	int client_socket = socket(AF_UNIX, SOCK_STREAM, 0);
 	if (client_socket < 0) {
 		throw runtime_error("error opening socket");
 	}
@@ -47,10 +49,10 @@ client::client()
 	address.sun_family = AF_UNIX;
 	strcpy(address.sun_path, socket_name());
 
-	if (connect(client_socket, reinterpret_cast<sockaddr*>(&address), sizeof(address)) != 0) {
+	if (connect(client_socket, reinterpret_cast<sockaddr*>(&address), sizeof(address)) != 0)
 		throw runtime_error("connection error");
 
-	connection = connection(client_socket);
+	connection = service::connection(client_socket);
 }
 
 client::~client()
@@ -60,53 +62,52 @@ client::~client()
 
 void client::shutdown_server()
 {
-	connection.transmit(service_command::shutdown);
-    auto response = conn.receive_response();
-    if (response.result != service_result_code::ok)
+	connection.transmit_request(service_command::shutdown);
+    auto response = connection.receive_response();
+    if (response.result != result_code::ok)
         throw runtime_error("request failed");
-    }
 
-	connection.close();
+    connection.close();
 }
 
 controller_config client::configure(controller_config config)
 {
-	connection.transmit(service_command::write, object_type::config);
-    return recieve_object<controller_config>();
+	connection.transmit_request(service_command::write, config_object);
+    return recieve_object<controller_config>(*this);
 }
 
 user_controls client::control(user_controls controls)
 {
-	connection.transmit(service_command::write, object_type::controls);
-    return recieve_object<user_controls>();
+	connection.transmit_request(service_command::write, controls_object);
+    return recieve_object<user_controls>(*this);
 }
 
-void client::send_query(object_type obejcts)
+void client::send_query(object_type objects)
 {
-    connection.transmit(service_command::read, objects);
+    connection.transmit_request(service_command::read, objects);
 }
 
-any_object client::recieve()
+client::any_object client::recieve()
 {
 	auto response = connection.receive_response();
-	if (response.result != service_result_code::ok) {
+	if (response.result != result_code::ok) {
 		throw runtime_error("request failed");
 	}
 
-	switch (response.object) {
-		case object_type::config:
+	switch (response.object_type) {
+		case config_object:
 			return connection.receive_config();
 
-		case object_type::controls:
+		case controls_object:
 			return connection.receive_controls();
 
-		case object_type::input:
+		case input_object:
 			return connection.receive_inputs();
 
-		case object_type::output:
+		case output_object:
 			return connection.receive_outputs();
 
-		case object_type::timers:
+		case timers_object:
 			return connection.receive_timers();
 
 		default:

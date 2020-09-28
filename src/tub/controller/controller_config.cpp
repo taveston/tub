@@ -1,4 +1,4 @@
-#include "tub/controller_config.h"
+#include "controller_config.h"
 #include <algorithm>
 #include <chrono>
 
@@ -68,8 +68,6 @@ void tub::sanitise_filtration_config(
 			rotate(next, next + 1, last--);
         }
     }
-
-	return schedule;
 }
 
 const filtration_schedule_entry* tub::next_filtration_job(

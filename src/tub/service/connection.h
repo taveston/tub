@@ -24,7 +24,7 @@ namespace tub::service {
 		connection(connection&&);
 		connection& operator=(connection&&);
 
-		void transmit_response(result_code code);
+		void transmit_response(result_code code, object_type object = no_object);
 		void transmit_request(service_command command, object_type object = no_object);
 
 		void transmit_object(const controller_config& body);

@@ -1,5 +1,6 @@
 #pragma once
 #include "tub/hardware/unipi.h"
+#include "controller_config.h"
 
 namespace tub {
 	struct config_storage {
