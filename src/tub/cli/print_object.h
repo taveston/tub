@@ -1,6 +1,6 @@
 #pragma once
 #include <string_view>
-#include "tub/service/message.h"
+#include "tub/service/messages.h"
 
 namespace tub::cli {
 	int print_object(const controller_config& object, std::string_view filter = std::string_view());

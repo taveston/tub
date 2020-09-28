@@ -60,7 +60,7 @@ namespace {
         return result;
     }
 
-    setpoint_config parse_setpoints(string_view value)
+    setpoint_list parse_setpoints(string_view value)
     {
 		static regex re(R""((\d+(?:\.\d+)?)(,)?)"");
 
@@ -68,13 +68,14 @@ namespace {
 		const char* last = first + value.size();
 		cmatch match;
 
-		setpoint_config setpoints;
+		setpoint_list setpoints = {};
+		int i = 0;
 
 		while (regex_search(first, last, match, re, regex_constants::match_continuous)) {
 			float value = parse_float(string_view(match[1].first, match[1].length()));
 			bool more = match[2].matched;
 
-            setpoints.push_back(value);
+            setpoints.entries[i++] = value;
 
 			if (!more && match[0].second != last) {
 				exit_failure("invalid setpoint list (expected ',')");
@@ -93,7 +94,9 @@ namespace {
 		const char* last = first + value.size();
 
 		cmatch match;
-		filtration_config config;
+
+		filtration_config config = { };
+		int i = 0;
 
 		while (regex_search(first, last, match, re, regex_constants::match_continuous)) {
 			int length_value = parse_int(string_view(match[1].first, match[1].length()));
@@ -105,10 +108,10 @@ namespace {
 				exit_failure("invalid filtration config (expected ',')");
 			}
 
-			config.push_back({
+			config.entries[i++] = {
 				.start_time = (hour_value * 60 * 60) + (minute_value * 60),
 				.duration = length_value * 60
-			});
+			};
 
 			first = match[0].second;
 		}
@@ -145,15 +148,16 @@ namespace {
         return object;
     }
 
-    template <class GetFn, class SetFn, class T = result_of<GetFun()>>
-    void write_object(
+    template <class GetFn, class SetFn>
+    void do_write_object(
             const command_set* first,
             const command_set* last,
             string_view object_name,
-            GetFun&& fetch,
-            SetFun&& store)
+            GetFn&& fetch,
+            SetFn&& store)
     {
-        optional<T> value;
+		using result_type = invoke_result_t<GetFn>;
+        optional<result_type> value;
 
         for (auto next = first; next != last; ++next) {
             auto& cmd = *next;
@@ -168,7 +172,7 @@ namespace {
         }
 
         if (value) {
-            auto result = store(*value);
+            result_type result = store(*value);
             tub::cli::print_object(result);
         }
     }
@@ -176,6 +180,10 @@ namespace {
 
 void tub::cli::write_object(const command_set* first, const command_set* last)
 {
+	if (first == last) {
+		return;
+	}
+
     if (any_of(first, last, [](auto& cmd) {
             return cmd.object != "config"sv && cmd.object != "controls"sv; }
     )) {
@@ -184,11 +192,13 @@ void tub::cli::write_object(const command_set* first, const command_set* last)
 
     auto client = tub::service::client();
 
-    write_object(first, last, "config"sv,
+    do_write_object(
+			first, last, "config"sv,
             [&client]() { return client.configuration(); },
             [&client](const auto& value) { return client.configure(value); });
 
-    write_object(first, last, "controls"sv,
+    do_write_object(
+			first, last, "controls"sv,
             [&client]() { return client.controls(); },
             [&client](const auto& value) { return client.control(value); });
 }

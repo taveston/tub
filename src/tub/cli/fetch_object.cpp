@@ -2,11 +2,12 @@
 #include "print_object.h"
 #include "tub/service/client.h"
 
-#include <algorithm>
+#include <numeric>
 #include <cstdio>
 #include <thread>
 
 using namespace tub::cli;
+using namespace tub::service;
 using namespace std;
 
 namespace {
@@ -38,7 +39,7 @@ namespace {
         }
 
         distinct_objects = 0;
-        accumulate(first, last, object_type::none, [](auto query, auto& cmd) {
+        return accumulate(first, last, no_object, [&distinct_objects](auto query, auto& cmd) {
             auto type = object_type_from_name(cmd.object);
 
             if (type == no_object) {
@@ -48,9 +49,11 @@ namespace {
 
             if (!(query & type)) {
                 ++distinct_objects;
-                return query | type;
+                query |= type;
             }
-        }
+
+			return query;
+        });
     }
 }
 
@@ -68,10 +71,10 @@ void tub::cli::fetch_object(
         query |= watch_mode;
     }
 
-    tub::service::client service();
+    tub::service::client service;
     service.send_query(query);
 
-    for (int recieved = 0; watch || recieved < object_count; ++requested_objects) {
+    for (int recieved = 0; watch || recieved < requested_objects; ++recieved) {
         auto next_result = service.recieve();
         visit([](const auto& object){ print_object(object); }, next_result);
     }

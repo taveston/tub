@@ -1,4 +1,4 @@
-#pragma one
+#pragma once
 #include <mutex>
 #include "tub/controller/controller.h"
 
@@ -8,11 +8,17 @@
 namespace tub::service {
 	class session {
 	public:
-		session(service::connection connection, request_handler& handler);
+		session(service::connection connection);
 		~session();
 
+		session(const session&) = delete;
+		session& operator=(const session&) = delete;
+
+		session(session&&);
+		session& operator=(session&&);
+
 		bool update_state(const controller& controller);
-        void recieve(request_handler& handler);
+        void receive(request_handler& handler);
         void transmit();
 
 	private:

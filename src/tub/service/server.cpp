@@ -39,8 +39,12 @@ namespace {
     }
 }
 
-server::server()
-	: storage(unipi), relays(unipi), sensors(unipi), logic(relays, sensors, storage)
+server::server() :
+	storage(unipi),
+	relays(unipi),
+	sensors(unipi),
+	logic(relays, sensors, storage),
+	connections(*this)
 {
     logic.subscribe([](notification_type type) {
         const char* msg = format_notification(type);
@@ -62,33 +66,29 @@ server::~server()
     relays.activate_lights(false);
 }
 
-void server::configure(const controller_config& config) override
+void server::configure(const controller_config& config)
+{
+    lock_guard guard(sync);
+	logic.configure(config);
+}
+
+void server::control(const user_controls& controls)
 {
     lock_guard guard(sync);
 	logic.control(controls);
 }
 
-void server::control(const user_controls& controls) override
+void server::shutdown()
 {
     lock_guard guard(sync);
-	logic.control(controls);
-}
-
-void server::control(const user_controls& controls) override
-{
-    lock_guard guard(sync);
-	logic.control(controls);
-}
-
-void server::shutdown() override
-{
-    quit.set(true, memory_order_relaxed);
+    quit = true;
     wake.notify_one();
 }
 
-void server::request_update() override
+void server::request_update()
 {
-    update_pending.set(true, memory_order_relaxed);
+    lock_guard guard(sync);
+    update_pending = true;
     wake.notify_one();
 }
 
@@ -98,22 +98,21 @@ void server::run()
 	auto next_iteration = clock::now() + 200ms;
 	unique_lock guard(sync);
 
-    bool abort = false;
-	while (!abort) {
+	while (!quit) {
 		// Logic update
 		unipi.sync_inputs();
 		logic.update();
 		unipi.sync_outputs();
 
         // Make new state available to any connected clients
+		update_pending = true;
         do {
-            abort = quit.load(memory_order_relaxed);
-            if (update_pending.load(memory_order_relaxed)) {
-                update_pending.set(false, memory_order_relaxed);
-                connection_manager.update_state(logic);
+            if (update_pending) {
+                update_pending = false;
+                connections.update_state(logic);
             }
         }
-        while (!abort && wake.wait_until(guard, next_iteration) == cv_status::no_timeout);
+        while (!quit && wake.wait_until(guard, next_iteration) == cv_status::no_timeout);
 
 		next_iteration = clock::now() + 200ms;
 	}

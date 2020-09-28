@@ -1,5 +1,8 @@
 #include "connection_manager.h"
 #include <sys/socket.h>
+#include <sys/un.h>
+#include <sys/eventfd.h>
+#include <poll.h>
 #include <cstdlib>
 #include <unistd.h>
 #include <syslog.h>
@@ -11,12 +14,12 @@ using namespace tub::service;
 connection_manager::connection_manager(request_handler& handler, const char* socket)
 	: handler(&handler), quit(false)
 {
-    listen_socket = socket(AF_UNIX, SOCK_STREAM, 0);
+    listen_socket = ::socket(AF_UNIX, SOCK_STREAM, 0);
     if (listen_socket < 0) {
         throw runtime_error("socket create error");
     }
 
-    sockaddr_un address = { 0 };
+    ::sockaddr_un address = { 0 };
     address.sun_family = AF_UNIX;
     strcpy(address.sun_path, socket);
 
@@ -28,8 +31,8 @@ connection_manager::connection_manager(request_handler& handler, const char* soc
         throw runtime_error("socket listen error");
     }
 
-    wake_event = eventfd(0, 0);
-	worker = thread([this]() { dispatch_loop() });
+    wake_event = ::eventfd(0, 0);
+	worker = thread([this]() { dispatch_loop(); });
 }
 
 connection_manager::~connection_manager()
@@ -40,7 +43,7 @@ connection_manager::~connection_manager()
 
     wake_dispatcher();
 	close(listen_socket);
-	unlink(socket_name())
+	unlink(socket_name());
 	worker.join();
     close(wake_event);
 }
@@ -79,7 +82,7 @@ void connection_manager::dispatch_loop()
     try {
         unique_lock guard(sync);
 
-        vector<pollfd> descriptors(session_offset);
+        vector<::pollfd> descriptors(session_offset);
         descriptors[wake_index] = { wake_event, POLLIN };
         descriptors[listen_index] = { listen_socket, POLLIN };
 
@@ -103,20 +106,20 @@ void connection_manager::dispatch_loop()
                 }
 
                 guard.lock();
-                sessions.push_back(session(connection(client_socket), *handler));
+                sessions.emplace_back(connection(client_socket));
                 descriptors.push_back({ client_socket, POLLIN });
                 guard.unlock();
             }
 
-            for (int i = 0; i < session_count; ++i) {
+            for (size_t i = 0; i < sessions.size(); ++i) {
                 auto& descriptor = descriptors[i + session_offset];
 
                 try {
                     if (descriptor.revents & (POLLIN | POLLHUP)) {
-                        sessions[i].recieve(guard, *this);
+                        sessions[i].receive(*handler);
                     }
 
-                    sessions[i].transmit(guard);
+                    sessions[i].transmit();
                 }
                 catch (connection_error&) {
                     syslog(LOG_ERR, "connection_manager: session terminated");

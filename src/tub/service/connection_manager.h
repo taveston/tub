@@ -4,7 +4,7 @@
 #include <thread>
 #include <exception>
 
-#include "message.h"
+#include "messages.h"
 #include "request_handler.h"
 #include "session.h"
 
@@ -19,6 +19,7 @@ namespace tub::service
 
 	private:
 		void dispatch_loop();
+		void wake_dispatcher();
 
 		std::mutex sync;
 		std::thread worker;

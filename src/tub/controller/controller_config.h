@@ -10,8 +10,15 @@ namespace tub {
 		int duration = 0;
 	};
 
-	using filtration_config = utils::fixed_vector<filtration_schedule_entry, 4>;
-    using setpoint_config = utils::fixed_vector<float, 4>;
+	struct filtration_config {
+		static inline constexpr int max_filtration_entries = 4;
+		filtration_schedule_entry entries[max_filtration_entries];
+	};
+
+	struct setpoint_list {
+		static inline constexpr int max_setpoints = 4;
+		float entries[max_setpoints];
+	};
 
 	// Represents the permanent unit settings. These are stored in EEPROM and re-loaded when the
 	// controller starts.
@@ -19,14 +26,33 @@ namespace tub {
 		// Manual activation timeout, in seconds.
 		int control_timeout = 0;
 		int current_setpoint = 0;
-		setpoint_config setpoints;
-		filtration_config filtration_schedule;
+		setpoint_list setpoints = {};
+		filtration_config filtration_schedule = {};
 	};
 
-	filtration_config sanitise_filtration_config(filtration_config schedule);
+	/*
+	inline bool operator==(const controller_config& a, const controller_config& b)
+	{
+		return
+			a.control_timeout == b.control_timeout &&
+			a.current_setpoint == b.current_setpoint &&
+			a.setpoints == b.setpoints &&
+			a.filtration_schedule == b.filtration_schedule;
+	}
+
+	inline bool operator!=(const controller_config& a, const controller_config& b)
+	{
+		return !(a == b);
+	}
+	*/
+
+	void sanitise_filtration_config(
+            const filtration_schedule_entry* first,
+            const filtration_schedule_entry* last);
 
 	const filtration_schedule_entry* next_filtration_job(
             const filtration_schedule_entry* first,
             const filtration_schedule_entry* last,
             int& seconds_until_due);
+
 }

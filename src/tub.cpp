@@ -11,11 +11,15 @@ int main(int argc, char* argv[])
         return tub::cli::kill_server();
     }
 
-    for (auto& cmd : args.set_commands) {
-        tub::cli::write_object(cmd);
-	}
-
-    tub::cli::fetch_object(begin(args.get_commands), end(args.get_commands), args.watch);
+	tub::cli::write_object(
+		args.set_commands.data(),
+		args.set_commands.data() + args.set_commands.size()
+	);
+    tub::cli::fetch_object(
+		args.get_commands.data(),
+		args.get_commands.data() + args.set_commands.size(),
+		args.watch
+	);
 
     return 0;
 }

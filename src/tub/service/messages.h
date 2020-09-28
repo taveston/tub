@@ -1,4 +1,7 @@
 #pragma once
+#include "tub/controller/controller_state.h"
+#include "tub/controller/controller_config.h"
+#include "tub/controller/user_controls.h"
 #include "tub/utils/flags_enum.h"
 
 namespace tub::service
@@ -13,7 +16,7 @@ namespace tub::service
         ok = 0,
     };
 
-	enum class service_command {
+	enum class service_command : short {
         none = 0,
 
         // Causes the service to terminate gracefully. The object_type is ignored.
@@ -36,26 +39,24 @@ namespace tub::service
         write
     };
 
-    struct object_type : utils::flags_enum<object_type> {
-        explicit object_type(underlying_type value) : flags_enum(value) {}
-    };
+	using object_type = short;
 
-    object_type no_object = 0x0000;
-    object_type config_object = 0x0001;
-    object_type controls_object = 0x0002;
-    object_type input_object = 0x0004;
-    object_type output_object = 0x0008;
-    object_type timers_object = 0x0010;
-    object_type watch_mode = 0x8000;
+    inline constexpr object_type no_object = 0x0000;
+    inline constexpr object_type config_object = 0x0001;
+    inline constexpr object_type controls_object = 0x0002;
+    inline constexpr object_type input_object = 0x0004;
+    inline constexpr object_type output_object = 0x0008;
+    inline constexpr object_type timers_object = 0x0010;
+    inline constexpr object_type watch_mode = 0x8000;
 
     struct request_message {
         service_command command;
-        object_type object_type;
+        service::object_type object_type;
     };
 
     struct response_message {
         result_code result;
-        object_type object_type;
+        service::object_type object_type;
     };
 
     template <class T>
@@ -74,7 +75,7 @@ namespace tub::service
             return output_object;
 
         if constexpr (std::is_same_v<T, controller_timer_state>)
-            return timer_object;
+            return timers_object;
 
         return no_object;
     }
@@ -82,6 +83,6 @@ namespace tub::service
     template <class T, class ...Others>
     constexpr object_type get_object_types()
     {
-        return (get_object_type<T>() | get_object_type<Others>() ...);
+        return get_object_types<T>() | (get_object_types<Others>() | ...);
     }
 }

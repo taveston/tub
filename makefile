@@ -45,6 +45,9 @@ obj/%/:
 bin/:
 	mkdir -p bin/
 
+obj/:
+	mkdir -p obj/
+
 $(foreach obj,$(obj),$(eval $(obj): | $(dir $(obj))))
 
 include $(wildcard $(obj:%.o=%.d))

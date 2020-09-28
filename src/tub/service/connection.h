@@ -1,7 +1,7 @@
-#pragma one
+#pragma once
 #include <stdexcept>
 
-#include "tub/service/message.h"
+#include "tub/service/messages.h"
 #include "tub/controller/user_controls.h"
 #include "tub/controller/controller_config.h"
 #include "tub/controller/controller_state.h"
@@ -15,33 +15,31 @@ namespace tub::service {
 
 	class connection {
 	public:
-		explicit connection(int socket = 0)
+		explicit connection(int socket = 0);
 		~connection();
 
-		connection(const session&) = delete;
-		connection& operator=(const session&) = delete;
+		connection(const connection&) = delete;
+		connection& operator=(const connection&) = delete;
 
-		connection(session&&);
-		connection& operator=(session&&);
+		connection(connection&&);
+		connection& operator=(connection&&);
 
-		void transmit(service_result_code code);
-		void transmit(service_command command, object_type object = object_type::none);
+		void transmit_response(result_code code);
+		void transmit_request(service_command command, object_type object = no_object);
 
-		void transmit(const object_type_list& objects);
-		void transmit(const controller_config& body);
-		void transmit(const user_controls& body);
-		void transmit(const controller_input_state& body);
-		void transmit(const controller_timer_state& body);
-		void transmit(const controller_output_state& body);
+		void transmit_object(const controller_config& body);
+		void transmit_object(const user_controls& body);
+		void transmit_object(const controller_input_state& body);
+		void transmit_object(const controller_timer_state& body);
+		void transmit_object(const controller_output_state& body);
 
-		request_header receive_request();
-		response_header receive_response();
+		request_message receive_request();
+		response_message receive_response();
 		controller_input_state receive_inputs();
 		controller_output_state receive_outputs();
 		controller_timer_state receive_timers();
 		controller_config receive_config();
 		user_controls receive_controls();
-		object_type_list recieve_object_type_list();
 
 		void close();
 

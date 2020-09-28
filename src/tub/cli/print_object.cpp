@@ -102,28 +102,32 @@ int tub::cli::print_object(const controller_config& object, string_view filter)
 		{ "config.current_setpoint", [](auto config){ printf("%i", config.current_setpoint); }  },
 		{ "config.setpoints", [](auto config){
 			bool first = true;
-			for (auto& entry : config.setpoints) {
-				if (first) {
-					printf("%.2f", entry);
-					first = false;
-				} else {
-					printf(",%.2f", entry);
+			for (auto& entry : config.setpoints.entries) {
+				if (entry != 0.0f) {
+					if (first) {
+						printf("%.2f", entry);
+						first = false;
+					} else {
+						printf(",%.2f", entry);
+					}
 				}
 			}
 		} },
 		{ "config.filtration_schedule", [](auto config){
 			bool first = true;
-			for (auto& entry : config.filtration_schedule) {
-				auto duration_minutes = entry.duration / 60;
-				auto start_minute = entry.start_time / 60;
-				auto hour = start_minute / 60;
-				auto minute = start_minute % 60;
+			for (auto& entry : config.filtration_schedule.entries) {
+				if (entry.duration != 0) {
+					auto duration_minutes = entry.duration / 60;
+					auto start_minute = entry.start_time / 60;
+					auto hour = start_minute / 60;
+					auto minute = start_minute % 60;
 
-				if (first) {
-					printf("%i@%02i:%02i", duration_minutes, hour, minute);
-					first = false;
-				} else {
-					printf(",%i@%02i:%02i", duration_minutes, hour, minute);
+					if (first) {
+						printf("%i@%02i:%02i", duration_minutes, hour, minute);
+						first = false;
+					} else {
+						printf(",%i@%02i:%02i", duration_minutes, hour, minute);
+					}
 				}
 			}
 		} },

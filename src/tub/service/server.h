@@ -1,5 +1,4 @@
 #pragma once
-#include <atomic>
 #include <mutex>
 #include <condition_variable>
 
@@ -29,13 +28,13 @@ namespace tub::service
 
         std::mutex sync;
         std::condition_variable wake;
-        std::atomic_bool update_pending = false;
-        std::atomic_bool quit = false;
 		hardware::unipi unipi;
 		tub::unipi_config_storage storage;
 		tub::relays relays;
 		tub::sensors sensors;
 		tub::controller logic;
 		service::connection_manager connections;
+        bool update_pending = false;
+        bool quit = false;
 	};
 };
