@@ -27,30 +27,45 @@ namespace {
 	}
 }
 
-filtration_config tub::sanitise_filtration_config(filtration_config schedule)
+
+void tub::sanitise_filtration_config(
+        filtration_schedule_entry* first,
+        filtration_schedule_entry* last)
 {
     // clamp inputs to sensible values
-    for (auto& entry : schedule) {
-        entry.start_time = clamp(entry.start_time, 0, 60 * 60 * 24);
-        entry.duration = clamp(entry.duration, 1 * 60, 60 * 60);
+    for (auto entry = first; entry != last; ++entry) {
+        entry->start_time = clamp(entry->start_time, 0, 60 * 60 * 24);
+        entry->duration = clamp(entry->duration, 1 * 60, 60 * 60);
+
+        if (entry->duration == 0) {
+            entry->start_time = 0;
+        }
     }
 
-    // sort by time
-    sort(schedule.begin(), schedule.end(), [](const auto& a, const auto& b) {
+    // partition the list so that blank entries are at the back
+    last = partition(first, last, [](const auto& entry){
+        return entry.duration != 0;
+    });
+
+    // sort remaining entries by time
+    sort(first, last, [](const auto& a, const auto& b) {
         return a.start_time < b.start_time;
     });
 
-    // remove any overlaping entries
-    auto next = schedule.begin();
-    while (next != schedule.end()) {
-        next = adjacent_find(next, schedule.end(), [](const auto& a, const auto& b) {
-            return a.start_time == b.start_time || a.start_time + a.duration > b.start_time;
+    // merge any overlaping entries
+    auto next = first;
+    while (next != last) {
+        next = adjacent_find(next, last, [](const auto& a, const auto& b) {
+            return a.start_time + a.duration >= b.start_time;
         });
 
-        if (next != schedule.end()) {
+        if (next != last) {
             *(next + 1) = merge_overlaping_entries(*next, *(next + 1));
-			rotate(next, next + 1, schedule.end());
-            schedule.pop_back();
+
+            // remove the deleted entry
+            next->duration = 0;
+            next->start_time = 0;
+			rotate(next, next + 1, last--);
         }
     }
 
@@ -62,6 +77,11 @@ const filtration_schedule_entry* tub::next_filtration_job(
         const filtration_schedule_entry* last,
         int& seconds_until_due)
 {
+    // remove blank entries
+    while (last != first && (last - 1)->duration != 0) {
+        --last;
+    }
+
     if (first == last) {
         return nullptr;
     }

@@ -60,7 +60,7 @@ namespace {
         return result;
     }
 
-    setpoint_list parse_setpoints(string_view value)
+    void parse_setpoints(string_view value, float* setpoints)
     {
 		static regex re(R""((\d+(?:\.\d+)?)(,)?)"");
 
@@ -75,19 +75,26 @@ namespace {
 			float value = parse_float(string_view(match[1].first, match[1].length()));
 			bool more = match[2].matched;
 
-            setpoints.entries[i++] = value;
+            if (i == max_setpoints) {
+				exit_failure("too many setpoints specified");
+            }
 
 			if (!more && match[0].second != last) {
 				exit_failure("invalid setpoint list (expected ',')");
 			}
 
+            setpoints[i++] = value;
 			last = match[0].second;
 		}
+
+        while (i != max_setpoints) {
+            setpoints[i++] = 0.0f;
+        }
 
         return setpoints;
     }
 
-    filtration_config parse_filtration_schedule(string_view value)
+    void parse_filtration_schedule(string_view value, filtration_schedule_entry* entries)
     {
 		static regex re(R""((\d+)@(\d{1,2}):(\d{2})(,)?)"");
 		const char* first = value.data();
@@ -95,9 +102,7 @@ namespace {
 
 		cmatch match;
 
-		filtration_config config = { };
 		int i = 0;
-
 		while (regex_search(first, last, match, re, regex_constants::match_continuous)) {
 			int length_value = parse_int(string_view(match[1].first, match[1].length()));
 			int hour_value = parse_int(string_view(match[2].first, match[2].length()));
@@ -108,13 +113,21 @@ namespace {
 				exit_failure("invalid filtration config (expected ',')");
 			}
 
-			config.entries[i++] = {
+            if (i == max_filtration_entries) {
+				exit_failure("too many filtration entries specified");
+            }
+
+			entries[i++] = {
 				.start_time = (hour_value * 60 * 60) + (minute_value * 60),
 				.duration = length_value * 60
 			};
 
 			first = match[0].second;
 		}
+
+        while (i != max_filtration_entries) {
+			entries[i++] = { .start_time = 0, .duration = 0 };
+        }
 
         return config;
     }
@@ -137,9 +150,9 @@ namespace {
         } else if (field == "current_setpoint"sv) {
             object.current_setpoint = parse_int(value);
         } else if (field == "setpoints"sv) {
-            object.setpoints = parse_setpoints(value);
+            parse_setpoints(value, object.setpoints);
         } else if (field == "filtration_schedule"sv) {
-            object.filtration_schedule = parse_filtration_schedule(value);
+            parse_filtration_schedule(value, object.filtration_schedule);
         } else if (field == "control_timeout"sv) {
             object.control_timeout = parse_int(value);
         } else {
@@ -185,7 +198,7 @@ void tub::cli::write_object(const command_set* first, const command_set* last)
 	}
 
     if (any_of(first, last, [](auto& cmd) {
-            return cmd.object != "config"sv && cmd.object != "controls"sv; }
+        return cmd.object != "config"sv && cmd.object != "controls"sv; }
     )) {
         exit_failure("invalid object for set");
     }

@@ -206,16 +206,20 @@ void controller::configure(controller_config config) noexcept
 {
     config.control_timeout = clamp<seconds>(seconds(config.control_timeout), 60s, 6h).count();
 
-    config.current_setpoint = min(
-        config.current_setpoint,
-        config.setpoints.size() - 1
-    );
+    int setpoint_count = partition(
+        begin(config.setpoints), end(config.setpoints),
+        [](float sp) { return sp != 0.0f; }
+    ) - begin(config.setpoints);
 
-    for (auto& setpoint : config.setpoints) {
-        setpoint = clamp(setpoint, minimum_temperature(), maximum_temperature());
+    setpoint_count = max(setpoint_count, 1);
+
+    for (int i = 0; i < setpoint_count; ++i) {
+        config.setpoints[i] = clamp(setpoint, minimum_temperature(), maximum_temperature());
     }
 
-	config.filtration_schedule = sanitise_filtration_config(config.filtration_schedule);
+    config.current_setpoint = min(config.current_setpoint, setpoint_count);
+
+	sanitise_filtration_config(begin(config.filtration_schedule), end(config.filtration_schedule));
 
 	_config = config;
 	// _store->write(_config);
@@ -352,8 +356,8 @@ void controller::prepare_filtration_job()
 {
     int time_until_due = controller_timer_state::none();
     auto* next_job = next_filtration_job(
-            _config.filtration_schedule.begin(),
-            _config.filtration_schedule.end(),
+            begin(_config.filtration_schedule),
+            end(_config.filtration_schedule),
             time_until_due);
 
     if (next_job) {
