@@ -62,48 +62,59 @@ server::~server()
     relays.activate_lights(false);
 }
 
-void server::shutdown() override
-{
-	lock_guard lock(sync);
-	quit = true;
-}
-
 void server::configure(const controller_config& config) override
 {
-	lock_guard lock(sync);
-	logic.configure(config);
+    lock_guard guard(sync);
+	logic.control(controls);
 }
 
 void server::control(const user_controls& controls) override
 {
-	lock_guard lock(sync);
+    lock_guard guard(sync);
 	logic.control(controls);
 }
 
-void server::request_update(session& session) override
+void server::control(const user_controls& controls) override
 {
-	lock_guard lock(sync);
-	session.update(logic);
+    lock_guard guard(sync);
+	logic.control(controls);
+}
+
+void server::shutdown() override
+{
+    quit.set(true, memory_order_relaxed);
+    wake.notify_one();
+}
+
+void server::request_update() override
+{
+    update_pending.set(true, memory_order_relaxed);
+    wake.notify_one();
 }
 
 void server::run()
 {
-	unique_lock lock(sync);
-
 	using clock = chrono::high_resolution_clock;
 	auto next_iteration = clock::now() + 200ms;
+	unique_lock guard(sync);
 
-	while (!quit) {
+    bool abort = false;
+	while (!abort) {
 		// Logic update
 		unipi.sync_inputs();
 		logic.update();
 		unipi.sync_outputs();
 
-		connections.
+        // Make new state available to any connected clients
+        do {
+            abort = quit.load(memory_order_relaxed);
+            if (update_pending.load(memory_order_relaxed)) {
+                update_pending.set(false, memory_order_relaxed);
+                connection_manager.update_state(logic);
+            }
+        }
+        while (!abort && wake.wait_until(guard, next_iteration) == cv_status::no_timeout);
 
-		lock.unlock();
-		this_thread::wait_until(next_iteration);
 		next_iteration = clock::now() + 200ms;
-		lock.lock();
 	}
 }

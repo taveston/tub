@@ -28,7 +28,8 @@ connection_manager::connection_manager(request_handler& handler, const char* soc
         throw runtime_error("socket listen error");
     }
 
-	worker = thread([this]() { listen_for_connections() });
+    wake_event = eventfd(0, 0);
+	worker = thread([this]() { dispatch_loop() });
 }
 
 connection_manager::~connection_manager()
@@ -37,62 +38,102 @@ connection_manager::~connection_manager()
 	quit = true;
 	lock.unlock();
 
+    wake_dispatcher();
 	close(listen_socket);
 	unlink(socket_name())
 	worker.join();
-
-	for (auto& session : sessions) {
-		session.close();
-	}
+    close(wake_event);
 }
 
-void connection_manager::update(controller& controller)
+void connection_manager::update_state(controller& controller)
 {
-	auto lock = unique_lock(sync);
+	lock_guard guard(sync);
 
 	if (fault) {
         rethrow_exception(fault);
+        fault = {};
 	}
 
+    bool ready_to_transmit = false;
 	for (auto& session : sessions) {
-		if (!session.active()) {
-			session.close();
-		} else {
-			session.update(controller);
-		}
+        ready_to_transmit |= session.update_state(controller);
 	}
 
-	// clean up closed sessions
-	sessions.erase_if([](auto& session){ return !session.active(); });
+    if (ready_to_transmit) {
+        wake_dispatcher();
+    }
 }
 
-void connection_manager::listen_for_connections()
+void connection_manager::wake_dispatcher()
 {
-    syslog(LOG_DEBUG, "connection_manager: starting listener thread");
+    int64_t value = 1;
+    ::write(wake_event, &value, sizeof(value));
+}
+
+void connection_manager::dispatch_loop()
+{
+    constexpr int wake_index = 0;
+    constexpr int listen_index = 1;
+    constexpr int session_offset = 2;
+
     try {
-        auto lock = unique_lock(sync);
+        unique_lock guard(sync);
+
+        vector<pollfd> descriptors(session_offset);
+        descriptors[wake_index] = { wake_event, POLLIN };
+        descriptors[listen_index] = { listen_socket, POLLIN };
+
         while (!quit) {
-            lock.unlock();
+            guard.unlock();
 
-            syslog(LOG_DEBUG, "connection_manager: listening for client requests");
-
-            auto client_socket = accept(listen_socket, NULL, NULL);
-            if (client_socket < 0) {
-                syslog(LOG_ERR, "connection_manager: failed to accept connection (errno = %i)", errno);
-                throw runtime_error("socket error");
+            if (poll(descriptors.data(), descriptors.size(), -1) < 0) {
+                throw runtime_error("poll error");
             }
 
-			syslog(LOG_INFO, "connection_manager: incoming connection");
+            if (descriptors[wake_index].revents & POLLIN) {
+                int64_t value;
+                ::read(wake_event, &value, sizeof(value));
+            }
 
-            lock.lock();
-			sessions.push_back(session(connection(client_socket), handler));
+            if (descriptors[listen_index].revents & POLLIN) {
+                auto client_socket = accept(listen_socket, NULL, NULL);
+                if (client_socket < 0) {
+                    syslog(LOG_ERR, "connection_manager: failed to accept connection (errno = %i)", errno);
+                    throw runtime_error("socket error");
+                }
+
+                guard.lock();
+                sessions.push_back(session(connection(client_socket), *handler));
+                descriptors.push_back({ client_socket, POLLIN });
+                guard.unlock();
+            }
+
+            for (int i = 0; i < session_count; ++i) {
+                auto& descriptor = descriptors[i + session_offset];
+
+                try {
+                    if (descriptor.revents & (POLLIN | POLLHUP)) {
+                        sessions[i].recieve(guard, *this);
+                    }
+
+                    sessions[i].transmit(guard);
+                }
+                catch (connection_error&) {
+                    syslog(LOG_ERR, "connection_manager: session terminated");
+
+                    guard.lock();
+                    sessions.erase(sessions.begin() + i);
+                    descriptors.erase(descriptors.begin() + i + session_offset);
+                    guard.unlock();
+                }
+            }
+
+            guard.lock();
         }
     }
     catch (...) {
-        auto guard = lock_guard(sync);
+        syslog(LOG_ERR, "connection_manager: worker terminating due to exception");
+        lock_guard guard(sync);
         fault = current_exception();
-        quit = true;
     }
-
-    syslog(LOG_DEBUG, "connection_manager: listener thread terminating");
 }

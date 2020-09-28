@@ -9,55 +9,70 @@
 using namespace tub::cli;
 using namespace std;
 
-int tub::cli::fetch_object(const command_get& cmd, bool watch)
+namespace {
+    object_type object_type_from_name(string_view name)
+    {
+        if (name == "config"sv)
+            return config_object;
+
+        if (name ==  "controls"sv)
+            return controls_object;
+
+        if (name ==  "input"sv)
+            return input_object;
+
+        if (name ==  "output"sv)
+            return output_object;
+
+        if (name == "timers"sv)
+            return timers_object;
+
+        return no_object;
+    }
+
+    object_type make_query(const command_get* first, const command_get* last, int& distinct_objects)
+    {
+        if (first == last + 1 && first->object == "") {
+            distinct_objects = 5;
+            return config_object | controls_object | input_object | output_object | timers_object;
+        }
+
+        distinct_objects = 0;
+        accumulate(first, last, object_type::none, [](auto query, auto& cmd) {
+            auto type = object_type_from_name(cmd.object);
+
+            if (type == no_object) {
+                perror("invalid object for get");
+                exit(EXIT_FAILURE);
+            }
+
+            if (!(query & type)) {
+                ++distinct_objects;
+                return query | type;
+            }
+        }
+    }
+}
+
+void tub::cli::fetch_object(
+        const command_get* first,
+        const command_get* last,
+        bool watch)
 {
-    const string_view valid_objects[] = {
-        ""sv,
-        "config"sv,
-        "controls"sv,
-        "input"sv,
-        "output"sv,
-        "timers"sv
-    };
+    if (first == last)
+        return;
 
-    if (find(begin(valid_objects), end(valid_objects), cmd.object) == end(valid_objects)) {
-		perror("invalid object for get");
-		exit(EXIT_FAILURE);
+    int requested_objects = 0;
+    object_type query = make_query(first, last, requested_objects);
+    if (watch) {
+        query |= watch_mode;
     }
 
-    int backtrack = 0;
-    do {
-        if (backtrack != 0) {
-            printf("\x1b[%iF", backtrack);
-            backtrack = 0;
-        }
+    tub::service::client service();
+    service.send_query(query);
 
-        auto service_client = tub::service::client();
-        if (cmd.object == "config"sv || cmd.object.empty()) {
-            backtrack += print_object(service_client.configuration(), cmd.field);
-        }
-
-        if (cmd.object == "controls"sv || cmd.object.empty()) {
-            backtrack += print_object(service_client.controls(), cmd.field);
-        }
-
-        if (cmd.object == "input"sv || cmd.object.empty()) {
-            backtrack += print_object(service_client.inputs(), cmd.field);
-        }
-
-        if (cmd.object == "output"sv || cmd.object.empty()) {
-            backtrack += print_object(service_client.outputs(), cmd.field);
-        }
-
-        if (cmd.object == "timers"sv || cmd.object.empty()) {
-            backtrack += print_object(service_client.timers(), cmd.field);
-        }
-
-        if (watch) {
-            this_thread::sleep_for(500ms);
-        }
+    for (int recieved = 0; watch || recieved < object_count; ++requested_objects) {
+        auto next_result = service.recieve();
+        visit([](const auto& object){ print_object(object); }, next_result);
     }
-    while (watch);
-
-    return EXIT_SUCCESS;
 }

@@ -17,6 +17,7 @@ namespace {
 			if (seconds_since_epoch == controller_timer_state::none()) {
 				return controller_timer_state::none();
 			}
+
 			return static_cast<int>(duration_cast<seconds>(t - seconds(seconds_since_epoch)).count());
 		};
 
@@ -217,7 +218,7 @@ void controller::configure(controller_config config) noexcept
 	config.filtration_schedule = sanitise_filtration_config(config.filtration_schedule);
 
 	_config = config;
-	_store->write(_config);
+	// _store->write(_config);
 
     prepare_filtration_job();
 }

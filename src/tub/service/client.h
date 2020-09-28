@@ -22,17 +22,17 @@ namespace tub::service
 
 		void shutdown_server();
 
+        controller_config configure(controller_config config);
+        user_controls control(user_controls controls);
+
         controller_config configuration();
         user_controls controls();
 		controller_input_state inputs();
 		controller_output_state outputs();
 		controller_timer_state timers();
 
-		any_object start_watch(const object_type_list& objects);
-		any_object continue_watch();
-
-        controller_config configure(controller_config config);
-        user_controls control(user_controls controls);
+		void send_query(object_type objects);
+		any_object recieve();
 
 	private:
 		service::connection connection;

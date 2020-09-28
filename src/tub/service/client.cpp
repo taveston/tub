@@ -9,23 +9,31 @@ using namespace std;
 using namespace tub::service;
 
 namespace {
-	void check_response(object_type expected)
-	{
-		auto response = conn.receive_response();
-		if (response.result != service_result_code::ok)
-			throw runtime_error("request failed");
-		}
+    template <class T>
+    T recieve_object(service::client& client)
+    {
+        auto result = client.recieve();
+        if (auto* value = get_if<T>(&result)) {
+            return *value;
+        } else {
+            throw runtime_error("unexpected response");
+        }
+    }
 
-		if (response.object != expected) {
-			throw runtime_error("unexpected response");
-		}
-	}
+    template <class T>
+    T query_single(service::client& client)
+    {
+        constexpr auto type = get_object_type<T>();
+        static_assert(type != object_type::none);
 
-	void execute_fetch(connection& conn, object_type& object)
-	{
-		conn.transmit(service_command::read, object);
-		check_response(object);
-	}
+        client.send_query(type);
+        auto result = client.recieve();
+        if (auto* value = get_if<T>(&result)) {
+            return *value;
+        } else {
+            throw runtime_error("unexpected response");
+        }
+    }
 }
 
 client::client()
@@ -53,18 +61,32 @@ client::~client()
 void client::shutdown_server()
 {
 	connection.transmit(service_command::shutdown);
-	check_response(object_type::none);
+    auto response = conn.receive_response();
+    if (response.result != service_result_code::ok)
+        throw runtime_error("request failed");
+    }
+
 	connection.close();
 }
 
-any_object client::start_watch(const object_type_list& objects)
+controller_config client::configure(controller_config config)
 {
-	connection.transmit(service_command::watch, object_type::multiple);
-	connection.transmit(objects);
-	return continue_watch();
+	connection.transmit(service_command::write, object_type::config);
+    return recieve_object<controller_config>();
 }
 
-any_object client::continue_watch()
+user_controls client::control(user_controls controls)
+{
+	connection.transmit(service_command::write, object_type::controls);
+    return recieve_object<user_controls>();
+}
+
+void client::send_query(object_type obejcts)
+{
+    connection.transmit(service_command::read, objects);
+}
+
+any_object client::recieve()
 {
 	auto response = connection.receive_response();
 	if (response.result != service_result_code::ok) {
@@ -94,44 +116,25 @@ any_object client::continue_watch()
 
 controller_config client::configuration()
 {
-	execute_fetch(connection, object_type::config);
-	return connection.receive_config();
+    return query_single<controller_config>(*this);
 }
 
 controller_input_state client::inputs()
 {
-	execute_fetch(connection, object_type::input);
-	return connection.receive_config();
+    return query_single<controller_input_state>(*this);
 }
 
 controller_output_state client::outputs()
 {
-	execute_fetch(connection, object_type::output);
-	return connection.receive_outputs();
+    return query_single<controller_output_state>(*this);
 }
 
 controller_timer_state client::timers()
 {
-	execute_fetch(connection, object_type::timers);
-	return connection.receive_timers();
+    return query_single<controller_timer_state>(*this);
 }
 
 user_controls client::controls()
 {
-	execute_fetch(connection, object_type::controls);
-	return connection.receive_controls();
-}
-
-controller_config client::configure(controller_config config)
-{
-	connection.transmit(service_command::write, object_type::config);
-	check_response(object_type::config);
-	return connection.receive_config();
-}
-
-user_controls client::control(user_controls controls)
-{
-	connection.transmit(service_command::write, object_type::controls);
-	check_response(object_type::controls);
-	return connection.receive_controls();
+    return query_single<user_controls>(*this);
 }

@@ -15,17 +15,18 @@ namespace tub::service
 		connection_manager(request_handler& handler, const char* socket = socket_name());
 		~connection_manager();
 
-		void update(controller& controller);
+		void update_state(controller& controller);
 
 	private:
-		void listen_for_connections();
+		void dispatch_loop();
 
-		int listen_socket = 0;
-		request_handler* handler;
 		std::mutex sync;
 		std::thread worker;
 		std::exception_ptr fault;
 		std::vector<session> sessions;
-		bool quit;
+		int listen_socket = 0;
+        int wake_event = 0;
+		request_handler* handler;
+		bool quit = false;
 	};
 }

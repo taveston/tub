@@ -1,5 +1,5 @@
 #pragma one
-#include <unique_ptr>
+#include <mutex>
 #include "tub/controller/controller.h"
 
 #include "request_handler.h"
@@ -9,22 +9,26 @@ namespace tub::service {
 	class session {
 	public:
 		session(service::connection connection, request_handler& handler);
-
 		~session();
 
-		session(const session&) = delete;
-		session& operator=(const session&) = delete;
-
-		session(session&&);
-		session& operator=(session&&);
-
-		bool active() const;
-		void update(const controller& controller);
-
-		void close();
+		bool update_state(const controller& controller);
+        void recieve(request_handler& handler);
+        void transmit();
 
 	private:
-		struct session_worker;
-		std::unique_ptr<session_worker> state;
+        struct state_cache {
+            controller_config config;
+            user_controls controls;
+            controller_input_state input;
+            controller_timer_state timers;
+            controller_output_state outputs;
+        };
+
+        std::mutex sync;
+        service::connection connection;
+        object_type query_mask = no_object;
+        object_type data_mask = no_object;
+        object_type ready_mask = no_object;
+        state_cache cache;
 	};
 }

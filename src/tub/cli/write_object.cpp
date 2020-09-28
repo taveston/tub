@@ -2,9 +2,12 @@
 #include "tub/cli/print_object.h"
 #include "tub/service/client.h"
 
+#include <algorithm>
 #include <cstdlib>
+#include <optional>
 #include <charconv>
 #include <regex>
+#include <type_traits>
 
 using namespace tub;
 using namespace tub::cli;
@@ -59,7 +62,7 @@ namespace {
 
     setpoint_config parse_setpoints(string_view value)
     {
-		static regex re(R""((\d+(?:\.\d+))(,)?)"");
+		static regex re(R""((\d+(?:\.\d+)?)(,)?)"");
 
 		const char* first = value.data();
 		const char* last = first + value.size();
@@ -141,22 +144,51 @@ namespace {
         }
         return object;
     }
+
+    template <class GetFn, class SetFn, class T = result_of<GetFun()>>
+    void write_object(
+            const command_set* first,
+            const command_set* last,
+            string_view object_name,
+            GetFun&& fetch,
+            SetFun&& store)
+    {
+        optional<T> value;
+
+        for (auto next = first; next != last; ++next) {
+            auto& cmd = *next;
+
+            if (cmd.object == object_name) {
+                if (!value) {
+                    value = fetch();
+                }
+
+                value = set_field(*value, cmd.field, cmd.value);
+            }
+        }
+
+        if (value) {
+            auto result = store(*value);
+            tub::cli::print_object(result);
+        }
+    }
 }
 
-int tub::cli::write_object(const command_set& cmd)
+void tub::cli::write_object(const command_set* first, const command_set* last)
 {
-    auto client = tub::service::client();
-    if (cmd.object == "config"sv) {
-        auto updated = set_field(client.configuration(), cmd.field, cmd.value);
-        auto result = client.configure(updated);
-        tub::cli::print_object(result);
-    } else if (cmd.object == "controls"sv) {
-        auto updated = set_field(client.controls(), cmd.field, cmd.value);
-        auto result = client.control(updated);
-        tub::cli::print_object(result);
-    } else {
+    if (any_of(first, last, [](auto& cmd) {
+            return cmd.object != "config"sv && cmd.object != "controls"sv; }
+    )) {
         exit_failure("invalid object for set");
     }
 
-    return EXIT_SUCCESS;
+    auto client = tub::service::client();
+
+    write_object(first, last, "config"sv,
+            [&client]() { return client.configuration(); },
+            [&client](const auto& value) { return client.configure(value); });
+
+    write_object(first, last, "controls"sv,
+            [&client]() { return client.controls(); },
+            [&client](const auto& value) { return client.control(value); });
 }
