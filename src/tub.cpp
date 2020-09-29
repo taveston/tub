@@ -1,4 +1,7 @@
-#include "tub/cli.h"
+#include "tub/cli/command_arguments.h"
+#include "tub/cli/kill_server.h"
+#include "tub/cli/fetch_object.h"
+#include "tub/cli/write_object.h"
 
 int main(int argc, char* argv[])
 {
@@ -12,13 +15,15 @@ int main(int argc, char* argv[])
 	tub::cli::print_message_format();
     }
 
-    for (auto& cmd : args.get_commands) {
-        tub::cli::fetch_object(cmd, args.watch);
-	}
-
-    for (auto& cmd : args.set_commands) {
-        tub::cli::write_object(cmd);
-	}
+    tub::cli::write_object(
+		args.set_commands.data(),
+		args.set_commands.data() + args.set_commands.size()
+    );
+    tub::cli::fetch_object(
+		args.get_commands.data(),
+		args.get_commands.data() + args.set_commands.size(),
+		args.watch
+    );
 
     return 0;
 }

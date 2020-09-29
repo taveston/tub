@@ -1,17 +1,25 @@
-src := $(wildcard src/*.cpp)
+hardware_src := $(wildcard src/tub/hardware/*.cpp)
+hardware_obj := $(hardware_src:src/%.cpp=obj/%.o)
+cli_src := $(wildcard src/tub/cli/*.cpp)
+cli_obj := $(cli_src:src/%.cpp=obj/%.o)
+controller_src := $(wildcard src/tub/controller/*.cpp)
+controller_obj := $(controller_src:src/%.cpp=obj/%.o)
+service_src := $(wildcard src/tub/service/*.cpp)
+service_obj := $(service_src:src/%.cpp=obj/%.o)
+
+service_obj := $(patsubst src/%.cpp, obj/%.o, $(wildcard src/tub/service/*.cpp))
+
+src := $(shell find src -name "*.cpp")
 obj := $(src:src/%.cpp=obj/%.o)
 
-release_flags := -O3
-debug_flags := -g3
+CXX := g++
+CPPFLAGS := -std=c++2a -Wall -Wfatal-errors -Wno-attributes -I./include -I./src -MMD -O3 -lto
+LDFLAGS := -O3 -flto
+LDLIBS := -lpigpio -lpthread
 
-compile_flags := -std=c++2a -Wall -Wfatal-errors -Wno-attributes -I./include -MMD $(release_flags) -flto
-link_flags := -lpigpio -lpthread $(release_flags) -flto
+.PHONEY: build clean rebuild install tidy
 
-target := bin/unipiutil bin/tub bin/tubd
-
-obj_except_target := $(filter-out $(target:bin/%=obj/%.o), $(obj))
-
-build: $(target)
+build: bin/unipiutil bin/tub bin/tubd
 
 clean:
 	rm -rf obj/ bin/
@@ -21,18 +29,30 @@ rebuild: clean build
 install: build
 	cp $(target) /usr/local/bin
 
-bin/%: obj/%.o $(obj_except_target) | bin/
-	g++ $(link_flags) -o $@ $< $(obj_except_target)
+tidy:
+	clang-tidy $(src) -fix -fix-errors -- $(CPPFLAGS)
 
-obj/%.o: src/%.cpp | obj/
-	g++ $(compile_flags) -c $< -o $@ 
+bin/unipiutil: obj/unipiutil.o $(hardware_obj) | bin/
+	$(CXX) $(LDFLAGS) $(LDLIBS) -o $@ $^
 
-obj/:
-	mkdir -p obj
+bin/tub: obj/tub.o $(cli_obj) $(service_obj) $(controller_obj) $(hardware_obj) | bin/
+	$(CXX) $(LDFLAGS) $(LDLIBS) -o $@ $^
+
+bin/tubd: obj/tubd.o $(service_obj) $(controller_obj) $(hardware_obj) | bin/
+	$(CXX) $(LDFLAGS) $(LDLIBS) -o $@ $^
+
+$(obj): obj/%.o: src/%.cpp
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
+
+obj/%/:
+	mkdir -p $(dir $@)
 
 bin/:
-	mkdir -p bin
-	
-.PRECIOUS: $(obj)
+	mkdir -p bin/
 
-include $(wildcard $(obj:%.o=%.d))
+obj/:
+	mkdir -p obj/
+
+$(foreach obj,$(obj),$(eval $(obj): | $(dir $(obj))))
+
+-include $(wildcard $(obj:%.o=%.d))
