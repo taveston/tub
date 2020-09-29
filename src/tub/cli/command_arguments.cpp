@@ -12,7 +12,7 @@ namespace {
     static regex set_argument_regex(R""(^(\w+)(?:\.(\w+))=(.+)$)"");
 
 	[[noreturn]] void exit_failure(const char* message) {
-		perror(message);
+		printf("%s", message);
 		exit(EXIT_FAILURE);
 	}
 

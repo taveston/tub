@@ -43,7 +43,7 @@ namespace {
             auto type = object_type_from_name(cmd.object);
 
             if (type == no_object) {
-                perror("invalid object for get");
+                printf("invalid object for get: %*s", cmd.object.size(), cmd.object.data());
                 exit(EXIT_FAILURE);
             }
 
@@ -62,9 +62,6 @@ void tub::cli::fetch_object(
         const command_get* last,
         bool watch)
 {
-    if (first == last)
-        return;
-
     int requested_objects = 0;
     object_type query = make_query(first, last, requested_objects);
     if (watch) {

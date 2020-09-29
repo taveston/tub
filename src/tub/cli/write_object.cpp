@@ -15,7 +15,7 @@ using namespace std;
 
 namespace {
 	[[noreturn]] void exit_failure(const char* message) {
-		perror(message);
+		printf("%s", message);
 		exit(EXIT_FAILURE);
 	}
 
@@ -187,10 +187,6 @@ namespace {
 
 void tub::cli::write_object(const command_set* first, const command_set* last)
 {
-	if (first == last) {
-		return;
-	}
-
     if (any_of(first, last, [](auto& cmd) {
         return cmd.object != "config"sv && cmd.object != "controls"sv; }
     )) {

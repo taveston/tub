@@ -11,19 +11,26 @@ int main(int argc, char* argv[])
         return tub::cli::kill_server();
     }
 
+    /*
     if (args.print_message_format) {
 	tub::cli::print_message_format();
     }
+    */
 
-    tub::cli::write_object(
-		args.set_commands.data(),
-		args.set_commands.data() + args.set_commands.size()
-    );
-    tub::cli::fetch_object(
-		args.get_commands.data(),
-		args.get_commands.data() + args.set_commands.size(),
-		args.watch
-    );
+    if (!args.set_commands.empty()) {
+	    tub::cli::write_object(
+			args.set_commands.data(),
+			args.set_commands.data() + args.set_commands.size()
+	    );
+    }
+
+    if (!args.get_commands.empty()) {
+	    tub::cli::fetch_object(
+			args.get_commands.data(),
+			args.get_commands.data() + args.get_commands.size(),
+			args.watch
+	    );
+    }
 
     return 0;
 }

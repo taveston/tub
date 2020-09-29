@@ -21,7 +21,7 @@ namespace {
                 return "rapid";
 
             default:
-				perror("invalid pump speed");
+				printf("invalid pump speed");
 				exit(EXIT_FAILURE);
         }
     }
