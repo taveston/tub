@@ -57,7 +57,7 @@ connection& connection::operator=(connection&& other)
 
 void connection::transmit_response(result_code code, object_type object)
 {
-	transmit_raw(socket, response_message{ code, no_object });
+	transmit_raw(socket, response_message{ code, object });
 }
 
 void connection::transmit_request(service_command command, object_type object)

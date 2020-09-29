@@ -8,7 +8,7 @@ using namespace std;
 using namespace tub::cli;
 
 namespace {
-    static regex get_argument_regex(R""(^(\w+)(?:\.(\w+))$)"");
+    static regex get_argument_regex(R""(^(\w+)(?:\.(\w+))?$)"");
     static regex set_argument_regex(R""(^(\w+)(?:\.(\w+))=(.+)$)"");
 
 	[[noreturn]] void exit_failure(const char* message) {
@@ -66,7 +66,7 @@ command_arguments tub::cli::parse_command_line(int argc, char* argv[])
     };
 
     int option;
-    while ((option = getopt_long(argc, argv, "khs:g::w::", options, NULL)) != -1) {
+    while ((option = getopt_long(argc, argv, "khs:g:w:", options, NULL)) != -1) {
         switch (option) {
             case 0:
                 if (flag == message_format_flag) {
@@ -82,9 +82,13 @@ command_arguments tub::cli::parse_command_line(int argc, char* argv[])
                 args.watch = true;
                 [[fallthrough]];
 
-            case 'g':
-                args.get_commands.push_back(parse_get_arg(optarg));
+            case 'g': {
+		printf("parsing get argument: %s\n", optarg);
+		auto garg = parse_get_arg(optarg);
+                args.get_commands.push_back(garg);
+		printf("got: object = %*s field = %*s\n", garg.object.size(), garg.object.data(), garg.field.size(), garg.field.data());
                 break;
+	    }
 
             case 's':
                 args.set_commands.push_back(parse_set_arg(optarg));
