@@ -20,11 +20,11 @@ connection_manager::connection_manager(request_handler& handler, const char* soc
         throw runtime_error("socket create error");
     }
 
-    ::sockaddr_un address = { 0 };
-    address.sun_family = AF_UNIX;
-    strncpy(address.sun_path, socket, sizeof(address.sun_family));
+	sockaddr_un name = {};
+	name.sun_family = AF_UNIX;
+	strncpy(name.sun_path, socket_name(), sizeof(name.sun_path) - 1);
 
-    if (::bind(listen_socket, reinterpret_cast<sockaddr*>(&address), sizeof(address)) < 0) {
+    if (::bind(listen_socket, reinterpret_cast<sockaddr*>(&name), sizeof(name)) < 0) {
         throw runtime_error("socket bind error");
     }
 

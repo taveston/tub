@@ -46,11 +46,11 @@ client::client()
 		throw runtime_error("error opening socket");
 	}
 
-	sockaddr_un address = { 0 };
-	address.sun_family = AF_UNIX;
-	strncpy(address.sun_path, socket_name(), sizeof(address.sun_family));
+	sockaddr_un name = {};
+	name.sun_family = AF_UNIX;
+	strncpy(name.sun_path, socket_name(), sizeof(name.sun_path) - 1);
 
-	if (connect(client_socket, reinterpret_cast<sockaddr*>(&address), sizeof(address)) != 0)
+	if (connect(client_socket, reinterpret_cast<sockaddr*>(&name), sizeof(name)) != 0)
 		throw runtime_error("connection error");
 
 	connection = service::connection(client_socket);

@@ -17,6 +17,8 @@ CPPFLAGS := -std=c++2a -Wall -Wfatal-errors -Wno-attributes -I./include -I./src 
 LDFLAGS := -O3 -flto
 LDLIBS := -lpigpio -lpthread
 
+.PHONEY: build clean rebuild install tidy
+
 build: bin/unipiutil bin/tub bin/tubd
 
 clean:
