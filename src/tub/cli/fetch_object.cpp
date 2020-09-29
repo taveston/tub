@@ -1,11 +1,15 @@
 #include "fetch_object.h"
 #include "print_object.h"
 #include "tub/service/client.h"
+#include "tub/controller/user_controls.h"
+#include "tub/controller/controller_config.h"
+#include "tub/controller/controller_state.h"
 
 #include <numeric>
 #include <cstdio>
 #include <thread>
 
+using namespace tub;
 using namespace tub::cli;
 using namespace tub::service;
 using namespace std;
@@ -74,7 +78,7 @@ namespace {
         });
     }
 
-	void merge_state(all_state& state, const any_object& obj)
+	void merge_state(all_state& state, const client::any_object& obj)
 	{
 		if (auto* value = get_if<controller_input_state>(&obj)) {
 			state.inputs = *value;
@@ -98,19 +102,19 @@ namespace {
 		int lines = 0;
 
         if (mask & config_object)
-			lines += print_object(object);
+	    lines += print_object(state.config);
 
         if (mask & controls_object)
-            lines += print_object(object);
+            lines += print_object(state.controls);
 
         if (mask & input_object)
-            lines += print_object(object);
+            lines += print_object(state.inputs);
 
         if (mask & output_object)
-            lines += print_object(object);
+            lines += print_object(state.outputs);
 
         if (mask & timers_object)
-            lines += print_object(object);
+            lines += print_object(state.timers);
 
 		return lines;
 	}
@@ -139,9 +143,9 @@ void tub::cli::fetch_object(
 	int lines = print_masked(state, query);
 	while (watch) {
 		auto next_result = service.recieve();
-		state.update(next_result);
+		merge_state(state, next_result);
 
-		printf("\x1b[%iF", lines)
+		printf("\x1b[%iF", lines);
 		print_masked(state, query);
 	}
 }

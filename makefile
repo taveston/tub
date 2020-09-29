@@ -13,7 +13,7 @@ src := $(shell find src -name "*.cpp")
 obj := $(src:src/%.cpp=obj/%.o)
 
 CXX := g++
-CPPFLAGS := -std=c++2a -Wall -Wfatal-errors -Wno-attributes -I./include -I./src -MMD -O3 -lto
+CPPFLAGS := -std=c++2a -Wall -Wfatal-errors -Wno-attributes -I./include -I./src -MMD -O3 -flto
 LDFLAGS := -O3 -flto
 LDLIBS := -lpigpio -lpthread
 
