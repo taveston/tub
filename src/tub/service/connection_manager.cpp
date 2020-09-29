@@ -106,6 +106,7 @@ void connection_manager::dispatch_loop()
                     throw runtime_error("socket error");
                 }
 
+	        syslog(LOG_INFO, "connection_manager: incomming connection");
                 guard.lock();
                 sessions.emplace_back(connection(client_socket));
                 descriptors.push_back({ client_socket, POLLIN });

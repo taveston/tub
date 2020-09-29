@@ -68,18 +68,21 @@ server::~server()
 
 void server::configure(const controller_config& config)
 {
+    syslog(LOG_NOTICE, "server: update configuration");
     lock_guard guard(sync);
 	logic.configure(config);
 }
 
 void server::control(const user_controls& controls)
 {
+    syslog(LOG_NOTICE, "server: update controls");
     lock_guard guard(sync);
 	logic.control(controls);
 }
 
 void server::shutdown()
 {
+    syslog(LOG_NOTICE, "server: excute shutdown");
     lock_guard guard(sync);
     quit = true;
     wake.notify_one();
