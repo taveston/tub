@@ -11,8 +11,13 @@ using namespace tub::service;
 using namespace std;
 
 namespace {
+    constexpr auto all_objects = config_object | controls_object | input_object | output_object | timers_object;
+
     object_type object_type_from_name(string_view name)
     {
+	if (name == "all"sv)
+	    return all_objects;
+
         if (name == "config"sv)
             return config_object;
 
@@ -35,7 +40,7 @@ namespace {
     {
         if (first == last + 1 && first->object == "") {
             distinct_objects = 5;
-            return config_object | controls_object | input_object | output_object | timers_object;
+            return all_objects;
         }
 
         distinct_objects = 0;

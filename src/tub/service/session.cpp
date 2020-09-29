@@ -2,6 +2,7 @@
 
 #include <condition_variable>
 #include <exception>
+#include <syslog.h>
 
 using namespace std;
 using namespace tub;
@@ -54,10 +55,10 @@ bool session::update_state(const controller& controller)
 {
     lock_guard guard(sync);
     return (
-        update_cache(config_object, controller.configuration(), cache.config, query_mask, ready_mask, data_mask) &&
-        update_cache(controls_object, controller.controls(), cache.controls, query_mask, ready_mask, data_mask) &&
-        update_cache(input_object, controller.inputs(), cache.input, query_mask, ready_mask, data_mask) &&
-        update_cache(output_object, controller.outputs(), cache.outputs, query_mask, ready_mask, data_mask) &&
+        update_cache(config_object, controller.configuration(), cache.config, query_mask, ready_mask, data_mask) ||
+        update_cache(controls_object, controller.controls(), cache.controls, query_mask, ready_mask, data_mask) ||
+        update_cache(input_object, controller.inputs(), cache.input, query_mask, ready_mask, data_mask) ||
+        update_cache(output_object, controller.outputs(), cache.outputs, query_mask, ready_mask, data_mask) ||
         update_cache(timers_object, controller.timers(), cache.timers, query_mask, ready_mask, data_mask)
     );
 }
@@ -100,6 +101,7 @@ void session::receive(request_handler& handler)
             break;
 
         case service_command::read:
+	    syslog(LOG_DEBUG, "session: query recieved (%#08x)", request.object_type);
             set_query(request.object_type);
             handler.request_update();
             break;
@@ -114,6 +116,8 @@ void session::transmit()
 {
     unique_lock guard(sync);
     if (ready_mask) {
+        syslog(LOG_DEBUG, "session: transmiting objects (%#08x)", ready_mask);
+
         auto transmit_mask = exchange(ready_mask, no_object);
 
         if (!(query_mask & watch_mode)) {

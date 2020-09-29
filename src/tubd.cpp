@@ -4,6 +4,7 @@
 #include <sys/file.h>
 #include <syslog.h>
 #include <cxxabi.h>
+#include <getopt.h>
 
 #include <stdexcept>
 
@@ -40,12 +41,18 @@ void daemon_setup()
 	}
 }
 
-int main()
+int main(int argc, char* argv[])
 {
+	bool debug = (getopt(argc, argv, "d") == 'd');
+
 	daemon_setup();
 
 	openlog("tubd", LOG_CONS | LOG_PID | LOG_NDELAY, LOG_DAEMON);
-	setlogmask(LOG_UPTO (LOG_INFO));
+	if (debug) {
+		setlogmask(LOG_UPTO (LOG_DEBUG));
+	} else {
+		setlogmask(LOG_UPTO (LOG_INFO));
+	}
 	syslog(LOG_NOTICE, "service started");
 
 	try {
