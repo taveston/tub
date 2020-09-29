@@ -1,13 +1,13 @@
 import { Box, Paper, Typography } from '@material-ui/core';
 import { FlameIcon } from "./FlameIcon";
 
-export const TemperatureDisplay = ({ temp, setpoint }) => (
+export const TemperatureDisplay = ({ temp, setpoint, heaterActive }) => (
 	<Paper>
 		<Box m="10">
 			<Typography display="block" align="center" variant="h3" gutterBottom>
-				{temp.toFixed(1)} / {setpoint.toFixed(1)}
+				{temp.toFixed(1)}&deg;C / {setpoint.toFixed(1)}&deg;C
 			</Typography>
-			{state.heaterActive ? <FlameIcon/> : null}
+			{heaterActive ? <FlameIcon/> : null}
 		</Box>
 	</Paper>
 );

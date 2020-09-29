@@ -8,33 +8,38 @@ import { TemperatureDisplay } from "../components/TemperatureDisplay";
 import { ControlSwitches } from "../components/controlswitches";
 
 export default function Home() {
-	const [ state, setState ] = useState({ 
-		temp: 0.0,
-		setpoint: 0.0,
-		ready: false,
-		pumps: false,
-		heaterActive: false
-	});
+	const [ state, dispatch ] = useReducer(
+		(state, action) => {
+			switch (action.type) {
+				case "set-controls":
+					return { ...state, controls: action.payload };
+
+				case "set-config":
+					return { ...state, config: action.payload };
+
+				case "set-inputs":
+					return { ...state, inputs: action.payload };
+
+				case "set-outputs":
+					return { ...state, outputs: action.payload };
+			}
+		},
+		{
+			controls: null, 
+			inputs: null,
+			outputs: null,
+			config: null
+		});
 
 	useEffect(() => {
 		const timer = setInterval(async () => {
-			const [ inputs, outputs, config, controls ] = await Promise.all([
-				fetch("/api/inputs").then(r => r.json()),
-				fetch("/api/outputs").then(r => r.json()),
-				fetch("/api/config").then(r => r.json()),
-				fetch("/api/controls").then(r => r.json())
-			]);
-
-			setState({
-				temp: inputs.intakeTemperature,
-				setpoint: outputs.targetTemperature,
-				ready: config.currentSetpoint !== 0,
-				pumps: controls.jets != "off" && controls.flow != "off",
-				heaterActive: (inputs.flags & HEATER_ACTIVE) != 0
-			});
+			fetch("/api/inputs").then(r => dispatch({ type: "set-inputs", payload: r.json()),
+			fetch("/api/outputs").then(r => dispatch({ type: "set-outputs", payload: r.json()),
+			fetch("/api/config").then(r => dispatch({ type: "set-config", payload: r.json()),
+			fetch("/api/controls").then(r => dispatch({ type: "set-controls", payload: r.json()),
 		}, 5000);
 		return () => clearInterval(timer);
-	}, []);
+	});
 
 	return (
 		<ThemeProvider theme={createMuiTheme({ palette: { type: "dark" }})}>
@@ -46,8 +51,13 @@ export default function Home() {
 			</Head>
 			<CssBaseline />
 			<Container maxWidth="sm">
-				<TemperatureDisplay temp={state.temp} setpoint={state.setpoint} />
-				<ControlSwitches readyMode={state.heaterActive} pumpsActive={state.pumps} />
+				<TemperatureDisplay
+					temp={state.inputs.intakeTemperature}
+					setpoint={state.outputs.targetTemperature}
+					heaterActive={state.inputs.heaterActive}
+					dispatch={dispatch}
+				/>
+				<ControlSwitches deviceState={state} dispatch={dispatch} />
 			</Container>
 		</ThemeProvider>
 	);

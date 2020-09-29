@@ -83,9 +83,9 @@ const writeRequest = (buffer, request, offset = 0) => {
 
 	if (request.command == "write") {
 		if (request.object == "controls") {
-			offset = writeConfig(buffer, request.data, offset);
-		} else {
 			offset = writeControls(buffer, request.data, offset);
+		} else {
+			offset = writeConfig(buffer, request.data, offset);
 		}
 	}
 
