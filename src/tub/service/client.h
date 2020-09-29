@@ -17,13 +17,13 @@ namespace tub::service
 			controller_timer_state
 		>;
 
-		client();
+		client(int recieve_timeout = 0);
 		~client();
 
 		void shutdown_server();
 
-        controller_config configure(controller_config config);
-        user_controls control(user_controls controls);
+        controller_config configure(const controller_config& config);
+        user_controls control(const user_controls& controls);
 
         controller_config configuration();
         user_controls controls();

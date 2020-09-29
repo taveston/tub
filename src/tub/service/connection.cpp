@@ -3,6 +3,8 @@
 #include <unistd.h>
 #include <sys/types.h>
 #include <sys/socket.h>
+//#include <syslog.h>
+//#include <cxxabi.h>
 
 using namespace tub::service;
 using namespace tub;
@@ -25,6 +27,7 @@ namespace {
 	void transmit_raw(int socket, const T& value)
 	{
 		int result = ::send(socket, &value, sizeof(T), MSG_NOSIGNAL);
+		// syslog(LOG_DEBUG, "transmitted %s (%i bytes)", abi::__cxa_demangle(typeid(T).name(), NULL, NULL, NULL), sizeof(T));
 		if (result == -1) {
 			throw connection_error();
 		}
@@ -67,31 +70,26 @@ void connection::transmit_request(service_command command, object_type object)
 
 void connection::transmit_object(const controller_config& body)
 {
-	transmit_response(result_code::ok, config_object);
 	transmit_raw(socket, body);
 }
 
 void connection::transmit_object(const user_controls& body)
 {
-	transmit_response(result_code::ok, controls_object);
 	transmit_raw(socket, body);
 }
 
 void connection::transmit_object(const controller_input_state& body)
 {
-	transmit_response(result_code::ok, input_object);
 	transmit_raw(socket, body);
 }
 
 void connection::transmit_object(const controller_timer_state& body)
 {
-	transmit_response(result_code::ok, timers_object);
 	transmit_raw(socket, body);
 }
 
 void connection::transmit_object(const controller_output_state& body)
 {
-	transmit_response(result_code::ok, output_object);
 	transmit_raw(socket, body);
 }
 

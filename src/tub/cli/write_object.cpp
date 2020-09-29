@@ -82,7 +82,7 @@ namespace {
 			}
 
             setpoints[i++] = value;
-			last = match[0].second;
+			first = match[0].second;
 		}
 
         while (i != max_setpoints) {
@@ -193,7 +193,7 @@ void tub::cli::write_object(const command_set* first, const command_set* last)
         exit_failure("invalid object for set");
     }
 
-    auto client = tub::service::client();
+    auto client = tub::service::client(10);
 
     do_write_object(
 			first, last, "config"sv,
@@ -203,5 +203,6 @@ void tub::cli::write_object(const command_set* first, const command_set* last)
     do_write_object(
 			first, last, "controls"sv,
             [&client]() { return client.controls(); },
-            [&client](const auto& value) { return client.control(value); });
+            [&client](const auto& value) { return client.control(value); 
+		});
 }

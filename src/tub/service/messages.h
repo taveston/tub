@@ -79,6 +79,12 @@ namespace tub::service
         return no_object;
     }
 
+    template <class T>
+    constexpr object_type get_object_type(const T&)
+    {
+	    return get_object_type<T>();
+    }
+
     template <class ...T>
     constexpr object_type get_object_types()
     {

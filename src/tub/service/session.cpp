@@ -27,6 +27,12 @@ namespace {
             return false;
         }
     }
+
+    template <class T>
+    void transmit_object(service::connection& conn, const T& obj) {
+	conn.transmit_response(result_code::ok, get_object_type(obj));
+	conn.transmit_object(obj);
+    }
 }
 
 session::session(service::connection connection)
@@ -81,6 +87,7 @@ void session::receive(request_handler& handler)
             break;
 
         case service_command::write:
+	    syslog(LOG_DEBUG, "session: write command recieved (%#08x)", request.object_type);
             switch (request.object_type) {
                 case config_object:
                     handler.configure(connection.receive_config());
@@ -129,18 +136,18 @@ void session::transmit()
         guard.unlock();
 
         if (transmit_mask & config_object)
-            connection.transmit_object(data.config);
+            transmit_object(connection, data.config);
 
         if (transmit_mask & controls_object)
-            connection.transmit_object(data.controls);
+            transmit_object(connection, data.controls);
 
         if (transmit_mask & input_object)
-            connection.transmit_object(data.input);
+            transmit_object(connection, data.input);
 
         if (transmit_mask & output_object)
-            connection.transmit_object(data.outputs);
+            transmit_object(connection, data.outputs);
 
         if (transmit_mask & timers_object)
-            connection.transmit_object(data.timers);
+            transmit_object(connection, data.timers);
     }
 }

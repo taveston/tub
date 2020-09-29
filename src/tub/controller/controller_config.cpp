@@ -34,12 +34,12 @@ void tub::sanitise_filtration_config(
 {
     // clamp inputs to sensible values
     for (auto entry = first; entry != last; ++entry) {
-        entry->start_time = clamp(entry->start_time, 0, 60 * 60 * 24);
-        entry->duration = clamp(entry->duration, 1 * 60, 60 * 60);
-
         if (entry->duration == 0) {
             entry->start_time = 0;
-        }
+        } else {
+		entry->start_time = clamp(entry->start_time, 0, 60 * 60 * 24);
+		entry->duration = clamp(entry->duration, 1 * 60, 60 * 60);
+	}
     }
 
     // partition the list so that blank entries are at the back

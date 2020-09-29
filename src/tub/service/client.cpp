@@ -39,7 +39,7 @@ namespace {
     }
 }
 
-client::client()
+client::client(int recieve_timeout)
 {
 	int client_socket = socket(AF_UNIX, SOCK_STREAM, 0);
 	if (client_socket < 0) {
@@ -52,6 +52,13 @@ client::client()
 
 	if (connect(client_socket, reinterpret_cast<sockaddr*>(&name), sizeof(name)) != 0)
 		throw runtime_error("connection error");
+
+	if (recieve_timeout != 0) {
+		struct timeval time;
+		time.tv_sec = recieve_timeout;
+		time.tv_usec = 0;
+		setsockopt(client_socket, SOL_SOCKET, SO_RCVTIMEO, &time, sizeof(time));
+	}
 
 	connection = service::connection(client_socket);
 }
@@ -71,15 +78,17 @@ void client::shutdown_server()
     connection.close();
 }
 
-controller_config client::configure(controller_config config)
+controller_config client::configure(const controller_config& config)
 {
 	connection.transmit_request(service_command::write, config_object);
+	connection.transmit_object(config);
     return recieve_object<controller_config>(*this);
 }
 
-user_controls client::control(user_controls controls)
+user_controls client::control(const user_controls& controls)
 {
 	connection.transmit_request(service_command::write, controls_object);
+	connection.transmit_object(controls);
     return recieve_object<user_controls>(*this);
 }
 

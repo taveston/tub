@@ -49,13 +49,13 @@ namespace {
         return no_object;
     }
 
-    object_type make_query(const command_get* first, const command_get* last, int& distinct_objects)
+    object_type make_query(const command_get* first, const command_get* last)
     {
         if (first == last + 1 && first->object == "*") {
             return all_objects;
         }
 
-        return accumulate(first, last, no_object, [&distinct_objects](auto query, auto& cmd) {
+        return accumulate(first, last, no_object, [](auto query, auto& cmd) {
             auto type = object_type_from_name(cmd.object);
 
             if (type == no_object) {
@@ -73,11 +73,11 @@ namespace {
 
 	object_type merge_state(all_state& state, const client::any_object& obj)
 	{
-		return obj.visit([&state](const auto& value) {
+		return visit([&state](const auto& value) {
 			using type = decay_t<decltype(value)>;
-			get<type>(state) = obj;
+			get<type>(state) = value;
 			return get_object_type<type>();
-		});
+		}, obj);
 	}
 
 	template <class T>
@@ -85,6 +85,9 @@ namespace {
 	{
         if (mask & get_object_type<T>()) {
 			return print_object(get<T>(state));
+		}
+		else {
+			return 0;
 		}
 	}
 
@@ -100,12 +103,14 @@ void tub::cli::fetch_object(
         const command_get* last,
         bool watch)
 {
-    object_type query = make_query(first, last, requested_objects);
+    object_type query = make_query(first, last);
 
     tub::service::client service;
     service.send_query(query | (watch ? watch_mode : no_object));
 
 	object_type recieved = no_object;
+	all_state state;
+
 	while (recieved != query) {
 		auto next_result = service.recieve();
 		recieved |= merge_state(state, next_result);
