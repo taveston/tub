@@ -13,10 +13,18 @@ using namespace std;
 namespace {
     constexpr auto all_objects = config_object | controls_object | input_object | output_object | timers_object;
 
+	struct all_state {
+		controller_input_state inputs;
+		controller_output_state outputs;
+		controller_timer_state timers;
+		controller_config config;
+		user_controls controls;
+	};
+
     object_type object_type_from_name(string_view name)
     {
-	if (name == "all"sv)
-	    return all_objects;
+		if (name == "*"sv)
+			return all_objects;
 
         if (name == "config"sv)
             return config_object;
@@ -38,7 +46,7 @@ namespace {
 
     object_type make_query(const command_get* first, const command_get* last, int& distinct_objects)
     {
-        if (first == last + 1 && first->object == "") {
+        if (first == last + 1 && first->object == "*") {
             distinct_objects = 5;
             return all_objects;
         }
@@ -52,6 +60,11 @@ namespace {
                 exit(EXIT_FAILURE);
             }
 
+			if (type == all_objects) {
+				distinct_objects = 5;
+				query = all_objects;
+			}
+
             if (!(query & type)) {
                 ++distinct_objects;
                 query |= type;
@@ -60,6 +73,47 @@ namespace {
 			return query;
         });
     }
+
+	void merge_state(all_state& state, const any_object& obj)
+	{
+		if (auto* value = get_if<controller_input_state>(&obj)) {
+			state.inputs = *value;
+		}
+		else if (auto* value = get_if<controller_output_state>(&obj)) {
+			state.outputs = *value;
+		}
+		else if (auto* value = get_if<controller_timer_state>(&obj)) {
+			state.timers = *value;
+		}
+		else if (auto* value = get_if<controller_config>(&obj)) {
+			state.config = *value;
+		}
+		else if (auto* value = get_if<user_controls>(&obj)) {
+			state.controls = *value;
+		}
+	}
+
+	int print_masked(const all_state& state, object_type mask)
+	{
+		int lines = 0;
+
+        if (mask & config_object)
+			lines += print_object(object);
+
+        if (mask & controls_object)
+            lines += print_object(object);
+
+        if (mask & input_object)
+            lines += print_object(object);
+
+        if (mask & output_object)
+            lines += print_object(object);
+
+        if (mask & timers_object)
+            lines += print_object(object);
+
+		return lines;
+	}
 }
 
 void tub::cli::fetch_object(
@@ -76,8 +130,18 @@ void tub::cli::fetch_object(
     tub::service::client service;
     service.send_query(query);
 
-    for (int recieved = 0; watch || recieved < requested_objects; ++recieved) {
-        auto next_result = service.recieve();
-        visit([](const auto& object){ print_object(object); }, next_result);
-    }
+	all_state state;
+    for (int recieved = 0; recieved < requested_objects; ++recieved) {
+		auto next_result = service.recieve();
+		merge_state(state, next_result);
+	}
+
+	int lines = print_masked(state, query);
+	while (watch) {
+		auto next_result = service.recieve();
+		state.update(next_result);
+
+		printf("\x1b[%iF", lines)
+		print_masked(state, query);
+	}
 }
