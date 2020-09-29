@@ -70,10 +70,10 @@ command_arguments tub::cli::parse_command_line(int argc, char* argv[])
         switch (option) {
             case 0:
                 if (flag == message_format_flag) {
-		    args.print_message_format = true;
-		}
+					args.print_message_format = true;
+				}
                 break;
-		    
+
             case 'k':
                 args.shutdown = true;
                 break;
