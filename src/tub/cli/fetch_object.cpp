@@ -43,7 +43,7 @@ namespace {
             auto type = object_type_from_name(cmd.object);
 
             if (type == no_object) {
-                printf("invalid object for get: %*s", cmd.object.size(), cmd.object.data());
+                printf("invalid object for get: %*s\n", cmd.object.size(), cmd.object.data());
                 exit(EXIT_FAILURE);
             }
 

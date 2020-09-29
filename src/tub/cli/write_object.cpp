@@ -15,7 +15,7 @@ using namespace std;
 
 namespace {
 	[[noreturn]] void exit_failure(const char* message) {
-		printf("%s", message);
+		printf("%s\n", message);
 		exit(EXIT_FAILURE);
 	}
 
