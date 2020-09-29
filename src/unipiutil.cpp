@@ -28,7 +28,7 @@ int parse_index(string_view state)
 	}
 
 
-	int result;
+	int result = 0;
 	auto [ptr, ec] = from_chars(state.begin(), state.end(), result);
 	if (ec != errc()) {
 		invalid_input("invalid integer");

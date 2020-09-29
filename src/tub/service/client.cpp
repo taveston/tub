@@ -5,6 +5,7 @@
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <stdexcept>
+#include <cstring>
 
 using namespace std;
 using namespace tub;
@@ -47,7 +48,7 @@ client::client()
 
 	sockaddr_un address = { 0 };
 	address.sun_family = AF_UNIX;
-	strcpy(address.sun_path, socket_name());
+	strncpy(address.sun_path, socket_name(), sizeof(address.sun_family));
 
 	if (connect(client_socket, reinterpret_cast<sockaddr*>(&address), sizeof(address)) != 0)
 		throw runtime_error("connection error");

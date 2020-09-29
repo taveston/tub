@@ -3,9 +3,10 @@
 #include <sys/un.h>
 #include <sys/eventfd.h>
 #include <poll.h>
-#include <cstdlib>
 #include <unistd.h>
 #include <syslog.h>
+#include <cstdlib>
+#include <cstring>
 
 using namespace std;
 using namespace tub;
@@ -21,7 +22,7 @@ connection_manager::connection_manager(request_handler& handler, const char* soc
 
     ::sockaddr_un address = { 0 };
     address.sun_family = AF_UNIX;
-    strcpy(address.sun_path, socket);
+    strncpy(address.sun_path, socket, sizeof(address.sun_family));
 
     if (::bind(listen_socket, reinterpret_cast<sockaddr*>(&address), sizeof(address)) < 0) {
         throw runtime_error("socket bind error");
