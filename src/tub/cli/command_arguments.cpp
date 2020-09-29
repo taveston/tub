@@ -71,7 +71,7 @@ command_arguments tub::cli::parse_command_line(int argc, char* argv[])
 
             case 'w':
                 args.watch = true;
-                [[fallthrough]]
+                [[fallthrough]];
 
             case 'g':
                 args.get_commands.push_back(parse_get_arg(optarg));

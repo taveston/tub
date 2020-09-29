@@ -28,7 +28,7 @@ install: build
 	cp $(target) /usr/local/bin
 
 tidy:
-	clang-tidy $(src) -fix -- $(CPPFLAGS)
+	clang-tidy $(src) -fix -fix-errors -- $(CPPFLAGS)
 
 bin/unipiutil: obj/unipiutil.o $(hardware_obj) | bin/
 	$(CXX) $(LDFLAGS) $(LDLIBS) -o $@ $^
