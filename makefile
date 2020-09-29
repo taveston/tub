@@ -27,6 +27,9 @@ rebuild: clean build
 install: build
 	cp $(target) /usr/local/bin
 
+tidy:
+	clang-tidy $(src) -fix -- $(CPPFLAGS)
+
 bin/unipiutil: obj/unipiutil.o $(hardware_obj) | bin/
 	$(CXX) $(LDFLAGS) $(LDLIBS) -o $@ $^
 
@@ -50,4 +53,4 @@ obj/:
 
 $(foreach obj,$(obj),$(eval $(obj): | $(dir $(obj))))
 
-include $(wildcard $(obj:%.o=%.d))
+-include $(wildcard $(obj:%.o=%.d))

@@ -1,7 +1,6 @@
 #pragma once
 #include <algorithm>
 #include <iterator>
-#include "tub/utils/fixed_vector.h"
 
 namespace tub {
     inline constexpr int max_setpoints = 4;
