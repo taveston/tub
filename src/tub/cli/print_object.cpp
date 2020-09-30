@@ -4,6 +4,8 @@
 #include <cstdio>
 #include <string_view>
 
+#include <cmath>
+
 using namespace std;
 using namespace tub;
 
@@ -147,8 +149,8 @@ int tub::cli::print_object(const controller_input_state& object, string_view fil
 	return ::print_object(object, filter, {
 		{ "input.intake_temperature", [](auto obj){ printf("%.2f", obj.intake_temperature); } },
 		{ "input.heater_temperature", [](auto obj){ printf("%.2f", obj.heater_temperature); } },
-		{ "input.temp_sensor_voltage", [](auto obj){ printf("%.2f", obj.temp_sensor_voltage); } },
-		{ "input.overheat_sensor_voltage", [](auto obj){ printf("%.2f", obj.overheat_sensor_voltage); } },
+		{ "input.temp_sensor_voltage", [](auto obj){ printf("%.3f", obj.temp_sensor_voltage); } },
+		{ "input.overheat_sensor_voltage", [](auto obj){ printf("%.3f", obj.overheat_sensor_voltage); } },
 		{ "input.flags", [](auto obj) { print_input_flags(obj.flags); } }
 	});
 }

@@ -2,6 +2,7 @@
 #include "defaults.h"
 
 #include <syslog.h>
+#include <cmath>
 
 using namespace std;
 using namespace std::chrono;
