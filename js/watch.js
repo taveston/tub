@@ -1,29 +1,46 @@
-import { ObjectTypeSet } from "./utils"
+import { ObjectTypeSet } from "./utils.js"
+import { ConnectError, TubClient } from "./client.js"
 
+let reconnecting = false;
 let subscribers = {};
 let client = null;
 let query = new ObjectTypeSet();
 
 function destroyClient() {
-	const deadClient = client;
-	client = null;
+    if (client != null) {
+        const deadClient = client;
+        client = null;
 
-	// Note: this will cause an error to be logged because there is always a pending recv
-	client.close();
+        // Note: this always cause an error because there is always a pending recv
+        deadClient.close();
+    }
 }
 
 function createClient() {
-	console.log("Creating service client");
+	console.log("Connecting to service");
 	client = new TubClient();
 	client.query(query).then(recieveNext).catch(clientError);
 }
 
-function clientError() {
+function clientError(error) {
 	if (!query.empty()) {
-		console.log("Service client error.");
+        if (error instanceof ConnectError) {
+            console.log("Connection failure");
+        } else {
+            console.log("Connection closed");
+        }
 
-		// TODO: consider pausing before reconnecting
-		createClient();
+        destroyClient();
+
+        if (!reconnecting) {
+            reconnecting = true;
+            setTimeout(() => {
+                if (client == null) {
+                    createClient();
+                }
+                reconnecting = false;
+            }, 1000);
+        }
 	}
 }
 
@@ -70,7 +87,7 @@ function subscriberRemoved() {
 	}
 }
 
-export function watch(types, notify) {
+export default function watch(types, notify) {
 	if (!(types instanceof ObjectTypeSet)) {
 		types = new ObjectTypeSet(types);
 	}
@@ -81,7 +98,7 @@ export function watch(types, notify) {
 	}
 
 	const subscriber = { id: Symbol(), notify, types };
-	subscribers[suscriber.id] = subscriber;
+	subscribers[subscriber.id] = subscriber;
 	subscriberAdded(subscriber);
 
 	return () => {

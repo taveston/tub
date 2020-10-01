@@ -1,5 +1,5 @@
 import { endianness } from "os";
-import { ObjectTypeSet, ObjectFlags } from "./utils";
+import { ObjectTypeSet, ObjectFlags } from "./utils.js";
 
 const Commands = Object.freeze({
 	shutdown: 1,
@@ -114,8 +114,8 @@ export class ObjectReader {
 	async readResponse() {
 		const buffer = await this.read(4);
 		return {
-			result: decodeResponseCode(readShort(buffer, 0));
-			objectType: decodeObjectType(readShort(buffer, 2));
+			result: decodeResponseCode(readShort(buffer, 0)),
+			objectType: decodeObjectType(readShort(buffer, 2))
 		};
 	}
 
@@ -123,7 +123,7 @@ export class ObjectReader {
 		const buffer = await this.read(4);
 		return {
 			flow: decodePumpSpeed(readShort(buffer, 0)),
-			jets: decodePumpSpeed(readShort(buffer, 2));
+			jets: decodePumpSpeed(readShort(buffer, 2))
 		};
 	}
 }

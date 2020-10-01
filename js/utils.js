@@ -8,17 +8,21 @@ export const ObjectFlags = Object.freeze({
 });
 
 export class ObjectTypeSet {
+    static all() {
+        return new ObjectTypeSet([ "config", "controls", "input", "output", "timers" ]);
+    }
+
 	constructor(value) {
+        this.flags = ObjectFlags.none;
 		if (typeof value === "string") {
 			this.flags = ObjectFlags[value] || ObjectFlags.none;
 		}
 		else if (value instanceof ObjectTypeSet) {
-			this.flags = objects.flags;
+			this.flags = value.flags;
 		}
-		else {
-			this.flags = ObjectFlags.none;
-			for (const object of value) {
-				this.flags |= ObjectFlags[value] || ObjectFlags.none;
+        else if (value != null) {
+			for (const type of value) {
+				this.flags |= (ObjectFlags[type] || ObjectFlags.none);
 			}
 		}
 	}
@@ -32,7 +36,7 @@ export class ObjectTypeSet {
 	}
 
 	add(value) {
-		this.flags | = (new ObjectTypeSet(value)).flags;
+		this.flags |= (new ObjectTypeSet(value)).flags;
 	}
 
 	equalTo(value) {

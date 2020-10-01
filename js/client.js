@@ -1,9 +1,15 @@
-
 import { createConnection } from "net";
-import { AsyncPipe } from "./utils";
-import { ObjectReader, ObjectWriter } from "./serialisers";
+import { AsyncPipe } from "./utils.js";
+import { ObjectReader, ObjectWriter } from "./serialisers.js";
 
 const SOCKET_NAME = "/run/tub.socket";
+
+export class ConnectError extends Error {
+    constructor(message) {
+        super(message);
+        this.name = "ConnectError";
+    }
+}
 
 export class TubClient {
 	// TODO: prevent unresolved commands
@@ -14,29 +20,29 @@ export class TubClient {
 		const pipe = new AsyncPipe();
 
 		this.socket
-			.on("data", (data) => pipe.write(data));
-			.on("ready", () => this.ready = true);
+			.on("data", (data) => pipe.write(data))
+			.on("ready", () => this.ready = true)
 			.on("end", () => {
 				console.log("connection terminated by server");
-			});
+			})
 			.on("error", (error) => {
 				console.log("error on tubd socket (" + error.toString() + ")");
-			});
+			})
 			.on("close", () => {
 				console.log("tubd connection closed");
 				pipe.close();
 				this.socket.destroy();
 			});
 
-		this.reader = new ObjectReader(read);
+		this.reader = new ObjectReader(pipe.read);
 		this.writer = new ObjectWriter(data => socket.write(data));
 	}
 
 	async whenReady() {
-		if (!ready) {
+		if (!this.ready) {
 			await new Promise((resolve, fail) => {
 				this.socket.once("ready", resolve);
-				this.socket.once("close", () => fail(Error("socket closed")));
+				this.socket.once("close", () => fail(new ConnectError("socket closed before ready")));
 			});
 		}
 	}
@@ -46,7 +52,7 @@ export class TubClient {
 
 		this.writer.writeCommand("write", config);
 		this.writer.writeConfig(config);
-		await result = this.recieve();
+		const result = await this.recieve();
 
 		if (result.type != "config") {
 			throw Error("unexpected object (" + result.type + ")");
@@ -60,7 +66,7 @@ export class TubClient {
 
 		this.writer.writeCommand("write", object);
 		this.writer.writeControls(object);
-		await result = this.recieve();
+		const result = await this.recieve();
 
 		if (result.type != "controls") {
 			throw Error("unexpected object (" + result.type + ")");
@@ -70,8 +76,7 @@ export class TubClient {
 	}
 
 	async close() {
-		this.socket.close();
-		this.pipe.close();
+		this.socket.destroy();
 	}
 
 	async query(types, watch = false) {
@@ -90,7 +95,7 @@ export class TubClient {
 
 		switch (header.objectType) {
 			case "config":
-				return { type: "config", data: await this.reader.readConfig(); };
+				return { type: "config", data: await this.reader.readConfig() };
 
 			case "controls":
 				return { type: "controls", data: await this.reader.readControls() };
