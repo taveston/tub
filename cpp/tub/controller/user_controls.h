@@ -2,7 +2,7 @@
 
 namespace tub
 {
-	enum class pump_speed : int {
+	enum class pump_speed : short {
 		off = 0,
 		normal,
 		rapid

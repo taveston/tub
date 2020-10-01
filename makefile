@@ -1,19 +1,19 @@
-hardware_src := $(wildcard src/tub/hardware/*.cpp)
-hardware_obj := $(hardware_src:src/%.cpp=obj/%.o)
-cli_src := $(wildcard src/tub/cli/*.cpp)
-cli_obj := $(cli_src:src/%.cpp=obj/%.o)
-controller_src := $(wildcard src/tub/controller/*.cpp)
-controller_obj := $(controller_src:src/%.cpp=obj/%.o)
-service_src := $(wildcard src/tub/service/*.cpp)
-service_obj := $(service_src:src/%.cpp=obj/%.o)
+hardware_src := $(wildcard cpp/tub/hardware/*.cpp)
+hardware_obj := $(hardware_src:cpp/%.cpp=obj/%.o)
+cli_src := $(wildcard cpp/tub/cli/*.cpp)
+cli_obj := $(cli_src:cpp/%.cpp=obj/%.o)
+controller_src := $(wildcard cpp/tub/controller/*.cpp)
+controller_obj := $(controller_src:cpp/%.cpp=obj/%.o)
+service_src := $(wildcard cpp/tub/service/*.cpp)
+service_obj := $(service_src:cpp/%.cpp=obj/%.o)
 
-service_obj := $(patsubst src/%.cpp, obj/%.o, $(wildcard src/tub/service/*.cpp))
+service_obj := $(patsubst cpp/%.cpp, obj/%.o, $(wildcard cpp/tub/service/*.cpp))
 
-src := $(shell find src -name "*.cpp")
-obj := $(src:src/%.cpp=obj/%.o)
+src := $(shell find cpp -name "*.cpp")
+obj := $(src:cpp/%.cpp=obj/%.o)
 
 CXX := g++
-CPPFLAGS := -std=c++2a -Wall -Wfatal-errors -Wno-attributes -I./include -I./src -MMD -O3 -flto
+CPPFLAGS := -std=c++2a -Wall -Wfatal-errors -Wno-attributes -I./include -I./cpp -MMD -O3 -flto
 LDFLAGS := -O3 -flto
 LDLIBS := -lpigpio -lpthread
 
@@ -41,7 +41,7 @@ bin/tub: obj/tub.o $(cli_obj) $(service_obj) $(controller_obj) $(hardware_obj) |
 bin/tubd: obj/tubd.o $(service_obj) $(controller_obj) $(hardware_obj) | bin/
 	$(CXX) $(LDFLAGS) $(LDLIBS) -o $@ $^
 
-$(obj): obj/%.o: src/%.cpp
+$(obj): obj/%.o: cpp/%.cpp
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
 
 obj/%/:
