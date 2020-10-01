@@ -18,12 +18,14 @@ namespace tub
 		void sample();
 
 	private:
-		static constexpr int max_samples = 16;
+		static constexpr int minimum_sample_count = 64;
+		static constexpr int scalar_sample_count = 64;
+		static constexpr int binary_sample_count = 16;
 
 		hardware::unipi* unipi;
-		float temp_readings[max_samples];
-		float overheat_readings[max_samples];
-		bool flow_readings[max_samples];
+		float temp_readings[scalar_sample_count];
+		float overheat_readings[scalar_sample_count];
+		bool flow_readings[binary_sample_count];
 		int sample_index = 0;
 	};
 }

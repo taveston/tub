@@ -9,7 +9,7 @@ namespace tub::service
 		return "/run/tub.socket";
 	}
 
-    enum class result_code {
+    enum class result_code : short {
         bad_param = -2,
         error = -1,
         ok = 0,

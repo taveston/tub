@@ -2,6 +2,7 @@
 #include "defaults.h"
 
 #include <syslog.h>
+#include <cmath>
 
 using namespace std;
 using namespace std::chrono;
@@ -233,17 +234,11 @@ void controller::configure(controller_config config) noexcept
 
 void controller::control(user_controls controls) noexcept
 {
-    if (_controls.flow == pump_speed::off && controls.flow != pump_speed::off) {
-        reset_timeout();
-    }
-
-    if (_controls.jets == pump_speed::off && controls.jets != pump_speed::off) {
-        reset_timeout();
-    }
-
     if (controls == default_controls()) {
         clear_timeout();
-    }
+    } else {
+        reset_timeout();
+	}
 
     _controls = controls;
 }

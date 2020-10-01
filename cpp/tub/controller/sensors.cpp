@@ -98,14 +98,24 @@ namespace {
         float resistance = resistance_from_voltage(voltage);
         return temp_from_resistance(resistance, b);
     }
+
+	// Even after smoothing, there is too much noise in the less signifcant bits to be useful.
+	float reduce_precision(float value, int bits)
+	{
+		int exp;
+		frexp(value, &exp);
+		exp = bits - exp;
+
+		return ldexp(trunc(ldexp(value, exp)), -exp);
+	}
 }
 
 sensors::sensors(hardware::unipi& unipi) :
 	unipi(&unipi)
 {
 	unipi.configure_digital_input(0, true);
-	unipi.configure_analogue_input(0, true, mcp3422_precision::precision_18bit);
-	unipi.configure_analogue_input(1, true, mcp3422_precision::precision_18bit);
+	unipi.configure_analogue_input(0, true, mcp3422_precision::precision_16bit);
+	unipi.configure_analogue_input(1, true, mcp3422_precision::precision_16bit);
 
 	fill(begin(flow_readings), end(flow_readings), false);
 	fill(begin(temp_readings), end(temp_readings), 0.0f);
@@ -114,12 +124,12 @@ sensors::sensors(hardware::unipi& unipi) :
 
 bool sensors::ready() const
 {
-	return sample_index >= max_samples * 5;
+	return sample_index >= max(scalar_sample_count, minimum_sample_count);
 }
 
 bool sensors::flow_detected() const
 {
-	return ready() && count(begin(flow_readings), end(flow_readings), true) >= max(max_samples / 2, 1);
+	return ready() && count(begin(flow_readings), end(flow_readings), true) >= max(binary_sample_count / 2, 1);
 }
 
 float sensors::water_temperature() const
@@ -134,18 +144,18 @@ float sensors::heater_temperature() const
 
 float sensors::temp_sensor_voltage() const
 {
-	return ready() ? average(begin(temp_readings), end(temp_readings)) : 0.0f;
+	return ready() ? reduce_precision(average(begin(temp_readings), end(temp_readings)), 15) : 0.0f;
 }
 
 float sensors::overheat_sensor_voltage() const
 {
-	return ready() ? average(begin(overheat_readings), end(overheat_readings)) : 0.0f;
+	return ready() ? reduce_precision(average(begin(overheat_readings), end(overheat_readings)), 15) : 0.0f;
 }
 
 void sensors::sample()
 {
-	flow_readings[sample_index % max_samples] = unipi->digital_input(0);
-	temp_readings[sample_index % max_samples] = unipi->analogue_input(0);
-	overheat_readings[sample_index % max_samples] = unipi->analogue_input(1);
+	flow_readings[sample_index % binary_sample_count] = unipi->digital_input(0);
+	temp_readings[sample_index % scalar_sample_count] = unipi->analogue_input(0);
+	overheat_readings[sample_index % scalar_sample_count] = unipi->analogue_input(1);
 	++sample_index;
 }
