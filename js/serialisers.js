@@ -133,8 +133,8 @@ export class ObjectReader {
 	async readOutput() {
 		return {
 			targetTemperature: await this.reader.readFloat(),
-			faults: await this.reader.readUint32(),
-			flags: await this.reader.readUint32()
+			faults: await this.reader.readUInt32(),
+			flags: await this.reader.readUInt32()
 		};
 	}
 
