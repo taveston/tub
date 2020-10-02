@@ -45,7 +45,7 @@ export class TubClient {
 	async configure(config) {
 		await this.whenReady();
 
-		this.writer.writeCommand("write", config);
+		this.writer.writeCommand("write", ["config"]);
 		this.writer.writeConfig(config);
 		const result = await this.recieve();
 
@@ -59,7 +59,7 @@ export class TubClient {
 	async control(object) {
 		await this.whenReady();
 
-		this.writer.writeCommand("write", object);
+		this.writer.writeCommand("write", ["controls"]);
 		this.writer.writeControls(object);
 		const result = await this.recieve();
 

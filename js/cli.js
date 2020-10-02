@@ -1,13 +1,17 @@
 #!/usr/bin/env node
+
 import yargs from "yargs";
+
 import { ObjectTypeSet } from "./utils.js";
 import { TubClient } from "./client.js";
 import watch from "./watch.js";
 
+const time24Pattern = /^(0?[0-9]|1[0-9]|2[0-3]):([0-5][0-9])$/;
+
 function outputResults(results, backtrack = 0) {
 	const string = JSON.stringify(results, null, "\t");
-	if (lines) {
-		console.log(`\x1b[${lines}F\x1b[0J${string}`);
+	if (backtrack) {
+		console.log(`\x1b[${backtrack}F\x1b[0J${string}`);
 	} else {
 		console.log(string);
 	}
@@ -15,70 +19,159 @@ function outputResults(results, backtrack = 0) {
 	return [...string].reduce((count, char) => char === '\n' ? count + 1 : count, 1);
 }
 
-yargs(process.argv.slice(2))
-    .command(
-        "get [objects..]",
-        "Retrieve service data.",
-        (yargs) => {
-            yargs.positional("objects", {
-                describe: "Objects to fetch.",
-                type: "string",
-                choices: [...ObjectTypeSet.all(), "all"],
-                default: "all"
-            });
-			yargs.option("w", {
-				describe: "Continue to monitor for changes until enter is pressed.",
-				alias: "watch",
-				type: "boolean"
-			});
-        },
-        async (argv) => {
-			const query = argv.objects.includes("all") ? ObjectTypeSet.all() : new ObjectTypeSet(argv.objects);
-			let watch = argv.watch;
+async function writeValues(argv) {
+	if (argv.ready) {
+		argv.configActiveSetpoint = 1;
+	}
 
-			// command line input will terminate a watch
-			process.stdin.once("readable", () => watch = false);
+	if (argv.standby) {
+		argv.configActiveSetpoint = 0;
+	}
 
-			const client = new TubClient();
-			await client.query(query, argv.watch);
+	if (argv.jets || argv.flow) {
+		await client.query(["controls"]);
+		const response = await client.recieve("controls");
+		const controls = response.data;
 
-			const results = {};
-			const recieved = new ObjectTypeSet();
-			let backtrack = 0;
-
-			do {
-				const { type, data} = await client.recieve();
-				results[type] = data;
-				recieved.add(type);
-
-				backtrack = outputResults(results, backtrack);
-			}
-			while (watch || !recieved.equalTo(query));
-        }
-	)
-    .command(
-		"control <pump> <mode>",
-        "Set pump state",
-        (yargs) => {
-            yargs.positional("pump", {
-                describe: "Pump to control.",
-                type: "string",
-                choices: ["flow", "jet"],
-            });
-			yargs.positional("mode", {
-				describe: "The pump mode",
-				choices: ["off", "on", "slow"]
-			});
-        },
-		async (argv) => {
-			const client = new TubClient();
-			await client.query("controls");
-			let controls = await client.recieve("controls").data;
-			controls[argv.pump] = argv.mode;
-			controls = await client.control(controls);
-			console.log(JSON.toString(controls));
+		if (argv.jets) {
+			controls.jets = argv.jets;
 		}
-	)
+
+		if (argv.flow) {
+			controls.flow = argv.flow;
+		}
+
+		// await client.control(controls);
+	}
+
+	if (argv.configTimeout != null || argv.configSetpoints != null || argv.configActiveSetpoint != null || argv.schedule != null) {
+		await client.query(["config"]);
+		const response = await client.recieve("config");
+		const config = response.data;
+
+		if (argv.configTimeout != null) {
+			config.timeout = argv.configTimeout;
+		}
+
+		if (argv.configSetpoints != null) {
+			config.setpoints = argv.configSetpoints;
+		}
+
+		if (argv.configActiveSetpoint != null) {
+			config.currentSetpoint = argv.configActiveSetpoint;
+		}
+
+		if (argv.schedule) {
+			config.filtrationSchedule = [];
+			while (argv.schedule.length > 0) {
+				const [ time, duration ] = argv.schedule;
+				const [ , hour, minute ] = time.match(time24Pattern);
+
+				config.filtrationSchedule.push({ 
+					startTime: (hour * 60 * 60) + (minute * 60),
+					duration: duration * 60
+				});
+
+				argv.schedule.splice(0, 2);
+			}
+		}
+
+		// await client.configure(config);
+	}
+}
+
+async function queryValues(argv, client) {
+	let abort = false;
+
+	const keyboardInput =
+		new Promise(resolve => process.stdin.once("readable", resolve)).then(() => abort = true);
+
+	const query = !argv.query || argv.query.includes("all") ? ObjectTypeSet.all() : new ObjectTypeSet(argv.query);
+	await client.query(query, argv.watch);
+
+	const results = {};
+	const recieved = new ObjectTypeSet();
+	let backtrack = 0;
+
+	do {
+		const result = await Promise.race([ client.recieve(), keyboardInput ]);
+		if (!abort) {
+			const { type, data } = result;
+			results[type] = data;
+			recieved.add(type);
+			backtrack = outputResults(results, backtrack);
+		}
+	}
+	while (!abort && (argv.watch || !recieved.equalTo(query)));
+}
+
+async function main(argv) {
+	const client = new TubClient();
+	await writeValues(argv, client);
+	await queryValues(argv, client);
+
+	// force pending promises to resolve
+	process.stdin.destroy();
+	client.close();
+}
+
+main(yargs(process.argv.slice(2))
+	.option("query", {
+		alias: "q",
+		describe: "Objects to fetch.",
+		type: "string",
+		choices: [...ObjectTypeSet.all(), "all", ""],
+	})
+	.option("watch", {
+		alias: "w",
+		describe: "Continue to monitor for changes until enter is pressed.",
+		type: "boolean",
+	})
+	.option("jets", {
+		describe: "Activate the jet pumps",
+		alias: "j",
+		choices: ["off", "on"]
+	})
+	.option("flow", {
+		describe: "Activate the flow pumps",
+		alias: "f",
+		choices: ["off", "on", "slow"]
+	})
+	.option("config-timeout", {
+		describe: "The amount of time in seconds pumps can run for before they are shut off automatically",
+		alias: "t",
+		type: "number",
+	})
+	.option("config-setpoints", {
+		description: "Replaces the stored setpoints",
+		type: "array",
+	})
+	.option("config-active-setpoint", {
+		description: "Sets the active setpoint index",
+		type: "number",
+	})
+	.option("ready", {
+		describe: "Equivalent to --config-active-setpoint=1",
+		type: "boolean",
+	})
+	.option("standby", {
+		describe: "Equivalent to --config-active-setpoint=0",
+		type: "boolean",
+	})
+	.option("schedule", {
+		describe: "Replaces the filtration schedule",
+		nargs: 2
+	})
+	.check((argv) => {
+		if (argv.schedule) {
+			for (let i = 0; i < argv.schedule.length; i += 2) {
+				if (!time24Pattern.test(argv.schedule[i])) {
+					throw Error(`HH:MM expected`);
+				}
+			}
+		}
+		return true;
+	})
     .help()
     .strict()
-    .argv;
+    .argv);

@@ -92,7 +92,7 @@ export class ObjectWriter {
 
 	writeControls(object) {
 		this.writer.writeInt16(PumpSpeed[object.flow] || 0);
-		this.writer.writeInt16(PumpSpeed[object.flow] || 0);
+		this.writer.writeInt16(PumpSpeed[object.jets] || 0);
 		this.writer.flush();
 	}
 }
