@@ -15,7 +15,7 @@ yargs(process.argv.slice(2))
                 default: "all"
             });
 			yargs.option("w", {
-				describe: "Continue to monitor for changes",
+				describe: "Continue to monitor for changes until enter is pressed.",
 				alias: "watch",
 				type: "boolean"
 			});
@@ -43,6 +43,7 @@ yargs(process.argv.slice(2))
                 lines = [...string].reduce((count, char) => char === '\n' ? count + 1 : count, 2);
             });
 
+			process.stdin.once("readable", ()=> cancel());
             setTimeout(() => {
                 if (!results) {
                     console.log("Timed out waiting for data");

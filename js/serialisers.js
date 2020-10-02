@@ -129,4 +129,49 @@ export class ObjectReader {
 			flags: await this.reader.readUInt32()
 		};
 	}
+
+	async readOutput() {
+		return {
+			targetTemperature: await this.reader.readFloat(),
+			faults: await this.reader.readUint32(),
+			flags: await this.reader.readUint32()
+		};
+	}
+
+	async readTimers() {
+		return {
+			untilTimeout: await this.reader.readInt32(),
+			sinceFlowStarted: await this.reader.readInt32(),
+			sinceFlowStopped: await this.reader.readInt32(),
+			sinceHeaterActive: await this.reader.readInt32(),
+			untilNextFiltration_cycle: await this.reader.readInt32(),
+			nextCycleDuration: await this.reader.readInt32()
+		};
+	}
+
+	async readConfig() {
+		const config = {
+			controlTimeout: await this.reader.readInt32(),
+			currentSetpoint: await this.reader.readInt32(),
+			setpoints: [],
+			filtrationSchedule: []
+		};
+
+		for (let i = 0; i < 4; ++i) {
+			const value = await this.reader.readFloat();
+			if (value != 0) {
+				config.setpoints.push();
+			}
+		}
+
+		for (let i = 0; i < 4; ++i) {
+			const startTime = await this.reader.readInt32();
+			const duration = await this.reader.readInt32();
+			if (duration != 0) {
+				config.filtrationSchedule.push({ startTime, duration });
+			}
+		}
+
+		return config;
+	}
 }
