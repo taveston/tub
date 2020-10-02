@@ -157,10 +157,10 @@ export class ObjectReader {
 
 	async readInput() {
 		return {
-			intakeTemperature: await this.reader.readFloat(),
-			heaterTemperature: await this.reader.readFloat(),
-			tempSensorVoltage: await this.reader.readFloat(),
-			overheatSensorVoltage: await this.reader.readFloat(),
+			intakeTemperature: Number.parseFloat((await this.reader.readFloat()).toFixed(2)),
+			heaterTemperature: Number.parseFloat((await this.reader.readFloat()).toFixed(2)),
+			tempSensorVoltage: Number.parseFloat((await this.reader.readFloat()).toFixed(3)),
+			overheatSensorVoltage: Number.parseFloat((await this.reader.readFloat()).toFixed(3)),
 			flags: decodeFlags(InputFlags, await this.reader.readUInt32())
 		};
 	}
@@ -174,13 +174,15 @@ export class ObjectReader {
 	}
 
 	async readTimers() {
+		const nullable = (value, sentinal = 0x7FFFFFFF) => value === sentinal ? null : value;
+
 		return {
-			untilTimeout: await this.reader.readInt32(),
-			sinceFlowStarted: await this.reader.readInt32(),
-			sinceFlowStopped: await this.reader.readInt32(),
-			sinceHeaterActive: await this.reader.readInt32(),
-			untilNextFiltration_cycle: await this.reader.readInt32(),
-			nextCycleDuration: await this.reader.readInt32()
+			untilTimeout: nullable(await this.reader.readInt32()),
+			sinceFlowStarted: nullable(await this.reader.readInt32()),
+			sinceFlowStopped: nullable(await this.reader.readInt32()),
+			sinceHeaterActive: nullable(await this.reader.readInt32()),
+			untilNextFiltrationCycle: nullable(await this.reader.readInt32()),
+			nextCycleDuration: nullable(await this.reader.readInt32())
 		};
 	}
 
@@ -195,7 +197,7 @@ export class ObjectReader {
 		for (let i = 0; i < 4; ++i) {
 			const value = await this.reader.readFloat();
 			if (value != 0) {
-				config.setpoints.push();
+				config.setpoints.push(value);
 			}
 		}
 
