@@ -79,12 +79,16 @@ export class TubClient {
 		this.writer.writeCommand("read", types, watch);
 	}
 
-	async recieve() {
+	async recieve(expected) {
 		await this.whenReady();
 
 		const header = await this.reader.readResponse();
 		if (header.result !== "ok") {
 			throw Error("service responsed with error (" + header.result + ")");
+		}
+
+		if (expected && expected !== header.objectType) {
+			throw Error("unexpected object type (" + header.objectType + ")");
 		}
 
 		switch (header.objectType) {

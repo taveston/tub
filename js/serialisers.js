@@ -33,8 +33,8 @@ const Commands = Object.freeze({
 
 const PumpSpeed = Object.freeze({
 	off: 0,
-	normal: 1,
-	rapid: 2
+	slow: 1,
+	on: 2
 });
 
 export class EndOfStreamError extends Error {
