@@ -33,23 +33,17 @@ yargs(process.argv.slice(2))
 
                 results[result.type] = result.data;
 
-                if (lines) {
-                    console.log(`\x1b[${lines}F`);
-                }
-
                 const string = JSON.stringify(results, null, "\t");
-                console.log(string);
+                if (lines) {
+                    console.log(`\x1b[${lines}F\x1b[0J${string}`);
+                } else {
+					console.log(string);
+				}
 
-                lines = [...string].reduce((count, char) => char === '\n' ? count + 1 : count, 2);
+                lines = [...string].reduce((count, char) => char === '\n' ? count + 1 : count, 1);
             });
 
 			process.stdin.once("readable", ()=> cancel());
-            setTimeout(() => {
-                if (!results) {
-                    console.log("Timed out waiting for data");
-                    cancel();
-                }
-            }, 5000);
         }
     )
     .help()

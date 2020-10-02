@@ -1,4 +1,5 @@
 import { endianness } from "os";
+import { once } from "events";
 
 export const ObjectFlags = Object.freeze({
 	none: 0x0000,
@@ -59,23 +60,24 @@ class BinaryReaderBase {
 		this.stream = stream;
 	}
 
-	read(bytes) {
-		return new Promise((resolve, reject) => {
-			if (this.stream.readableEnded) {
-				reject(new EndOfStreamError());
-			}
+	async read(bytes) {
+		if (this.stream.readableEnded) {
+			throw new EndOfStreamError();
+		}
 
-			const data = this.stream.read(bytes);
-			if (data === null) {
-				this.stream.once("readable", () => resolve(this.read(bytes)));
-			} else {
-				if (data.length < bytes) {
-					reject(new EndOfStreamError());
-				}
-
-				resolve(data);
+		let data = null;
+		while (data == null) {
+			data = this.stream.read(bytes);
+			if (data == null) {
+				await once(this.stream, "readable");
 			}
-		});
+		}
+
+		if (data.length < bytes) {
+			throw new EndOfStreamError();
+		}
+
+		return data;
 	}
 }
 
