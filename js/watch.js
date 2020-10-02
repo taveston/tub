@@ -1,8 +1,9 @@
 import { ObjectTypeSet } from "./utils.js"
-import { ConnectError, DisconnectError, TubClient } from "./client.js"
+import { EndOfStreamError } from "./serialisers.js"
+import { ConnectError, TubClient } from "./client.js"
 
+const subscribers = new Map();
 let reconnecting = false;
-let subscribers = {};
 let client = null;
 let query = new ObjectTypeSet();
 
@@ -17,22 +18,20 @@ function destroyClient() {
 }
 
 function createClient() {
-	console.log("Connecting to service");
 	client = new TubClient();
-	client.query(query).then(recieveNext).catch(clientError);
+	client.query(query, true).then(recieveNext).catch(clientError);
 }
 
 function clientError(error) {
 	if (!query.empty()) {
         if (error instanceof ConnectError) {
             console.error("Connection failure");
-        } else if (error instanceof DisconnectError) {
+        } else if (error instanceof EndOfStreamError) {
             console.log("Connection closed");
-	    return;
         } else {
-	    console.error("Unhandled IPC error: " + error.toString());
-	    throw error;
-	}
+			console.error("Unhandled IPC error: " + error.toString());
+			throw error;
+		}
 
         destroyClient();
 
@@ -50,9 +49,9 @@ function clientError(error) {
 
 function recieveNext() {
 	return client.recieve().then(object => {
-		for (const { types, notify } of Object.values(subscribers)) {
+		for (const { types, notify } of subscribers.values()) {
 			if (types.contains(object.type)) {
-				subscription.notify(object);
+				notify(object);
 			}
 		}
 
@@ -67,7 +66,7 @@ function subscriberAdded({ types }) {
 		if (client == null) {
 			createClient();
 		} else {
-			client.query(query).catch(clientError);
+			client.query(query, true).catch(clientError);
 		}
 	}
 }
@@ -75,7 +74,7 @@ function subscriberAdded({ types }) {
 function subscriberRemoved() {
 	if (!query.empty()) {
 		const newQuery = new ObjectTypeSet();
-		for (const { types } of Object.values(subscribers)) {
+		for (const { types } of subscribers.values()) {
 			newQuery.add(types);
 		}
 
@@ -85,7 +84,7 @@ function subscriberRemoved() {
 			if (query.empty()) {
 				destroyClient();
 			} else {
-				client.query(query).catch(clientError);
+				client.query(query, true).catch(clientError);
 			}
 		}
 	}
@@ -102,11 +101,11 @@ export default function watch(types, notify) {
 	}
 
 	const subscriber = { id: Symbol(), notify, types };
-	subscribers[subscriber.id] = subscriber;
+	subscribers.set(subscriber.id, subscriber);
 	subscriberAdded(subscriber);
 
 	return () => {
-		delete subscribers[subscriber.id];
+		subscribers.delete(subscriber.id);
 		subscriberRemoved(subscriber);
 	};
 }

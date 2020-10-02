@@ -1,3 +1,5 @@
+import { endianness } from "os";
+
 export const ObjectFlags = Object.freeze({
 	none: 0x0000,
 	config: 0x0001,
@@ -6,13 +8,6 @@ export const ObjectFlags = Object.freeze({
 	output: 0x0008,
 	timers: 0x0010,
 });
-
-export class PipeClosedError extends Error {
-    constructor(message = "Reading from closed pipe") {
-        super(message);
-        this.name = "PipeClosedError";
-    }
-};
 
 export class ObjectTypeSet {
     static all() {
@@ -59,36 +54,115 @@ export class ObjectTypeSet {
 	}
 }
 
-export class AsyncPipe {
-	constructor() {
-		this.pending = [];
-		this.buffer = Buffer.alloc(0);
+class BinaryReaderBase {
+	constructor(stream) {
+		this.stream = stream;
 	}
 
 	read(bytes) {
-		console.log(`requesting ${bytes} bytes`);
 		return new Promise((resolve, reject) => {
-			this.pending.push({ bytes, resolve, reject });
-			this.write();
+			if (this.stream.readableEnded) {
+				reject(new EndOfStreamError());
+			}
+
+			const data = this.stream.read(bytes);
+			if (data === null) {
+				this.stream.once("readable", () => resolve(this.read(bytes)));
+			} else {
+				if (data.length < bytes) {
+					reject(new EndOfStreamError());
+				}
+
+				resolve(data);
+			}
 		});
 	}
+}
 
-	write(data) {
-		if (data != null && data.length > 0) {
-			this.buffer = Buffer.concat([ this.buffer, data ]);
-		}
-
-		console.log(`adding ${data.length} bytes to buffer`);
-
-		while (this.pending.length > 0 && this.pending[0].bytes >= this.buffer.length) {
-			console.log(`satisfying request for ${pending.bytes} bytes`);
-			const request = this.pending.shift();
-			request.resolve(this.buffer.slice(0, request.bytes));
-			this.buffer = this.buffer.slice(request.bytes);
-		}
+class BinaryReaderLE extends BinaryReaderBase {
+	readInt16() {
+		return this.read(2).then(buf => buf.readInt16LE());
 	}
 
-	close() {
-		this.pending.forEach(next => next.reject(Error("pipe closed")))
+	readUInt16() {
+		return this.read(2).then(buf => buf.readUInt16LE());
+	}
+
+	readFloat() {
+		return this.read(4).then(buf => buf.readFloatLE());
+	}
+
+	readInt32() {
+		return this.read(4).then(buf => buf.readInt32LE());
+	}
+
+	readUInt32() {
+		return this.read(4).then(buf => buf.readUInt32LE());
 	}
 }
+
+class BinaryReaderBE extends BinaryReaderBase {
+	constructor(socket) {
+		super(socket);
+		throw Error("not implmented");
+	}
+}
+
+class BinaryWriterLE {
+	constructor(stream) {
+		this.stream = stream;
+		this.buffer = Buffer.alloc(8);
+		this.offset = 0;
+	}
+
+	reserve(bytes) {
+		let bufferLength = this.buffer.length;
+		if (this.offset + bytes > bufferLength) {
+			do {
+				bufferLength *= 2;
+			}
+			while (this.offset + bytes > bufferLength);
+
+			this.buffer = Buffer.concat([this.buffer], bufferLength);
+		}
+	}
+
+	flush() {
+		this.stream.write(this.buffer.slice(0, this.offset));
+		this.offset = 0;
+	}
+
+	writeInt16(value) {
+		this.reserve(2);
+		this.offset = this.buffer.writeInt16LE(value, this.offset);
+	}
+
+	writeUInt16(value) {
+		this.reserve(2);
+		this.offset = this.buffer.writeUInt16LE(value, this.offset);
+	}
+
+	writeFloat(value) {
+		this.reserve(4);
+		this.offset = this.buffer.writeFloatLE(value, this.offset);
+	}
+
+	writeInt32(value) {
+		this.reserve(4);
+		this.offset = this.buffer.writeInt32LE(value, this.offset);
+	}
+
+	writeUInt32(value) {
+		this.reserve(4);
+		this.offset = this.buffer.writeUInt32LE(value, this.offset);
+	}
+}
+
+class BinaryWriterBE {
+	constructor() {
+		throw Error("not implmented");
+	}
+}
+
+export const BinaryReader = endianness() == "LE" ? BinaryReaderLE : BinaryReaderBE;
+export const BinaryWriter = endianness() == "LE" ? BinaryWriterLE : BinaryWriterBE;

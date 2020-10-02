@@ -5,21 +5,26 @@ import watch from "./watch.js";
 
 yargs(process.argv.slice(2))
     .command(
-        "watch [objects..]",
-        "Monitor service objects.",
+        "get [objects..]",
+        "Retrieve service data.",
         (yargs) => {
             yargs.positional("objects", {
-                describe: "Objects to watch.",
+                describe: "Objects to fetch.",
                 type: "string",
                 choices: [...ObjectTypeSet.all(), "all"],
                 default: "all"
-            })
+            });
+			yargs.option("w", {
+				describe: "Continue to monitor for changes",
+				alias: "watch",
+				type: "boolean"
+			});
         },
         (argv) => {
-            const results = null;
+            let results = null;
             let lines = 0;
 
-	    const query = argv.objects.includes("all") ? ObjectTypeSet.all() : new ObjectTypeSet(argv.objects);
+			const query = argv.objects.includes("all") ? ObjectTypeSet.all() : new ObjectTypeSet(argv.objects);
 
             const cancel = watch(query, (result) => {
                 if (!results) {
@@ -29,13 +34,13 @@ yargs(process.argv.slice(2))
                 results[result.type] = result.data;
 
                 if (lines) {
-                    console.log(`\x1b[${lines}F)`);
+                    console.log(`\x1b[${lines}F`);
                 }
 
                 const string = JSON.stringify(results, null, "\t");
                 console.log(string);
 
-                lines = [...string].reduce((count, char) => char === '\n' ? count + 1 : count, 0);
+                lines = [...string].reduce((count, char) => char === '\n' ? count + 1 : count, 2);
             });
 
             setTimeout(() => {

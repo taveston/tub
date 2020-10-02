@@ -1,5 +1,11 @@
-import { endianness } from "os";
-import { ObjectTypeSet, ObjectFlags } from "./utils.js";
+import { BinaryReader, BinaryWriter, ObjectTypeSet, ObjectFlags } from "./utils.js";
+
+export class EndOfStreamError extends Error {
+    constructor(message = "Data not availabe") {
+        super(message);
+        this.name = "EndOfStreamError";
+    }
+};
 
 const Commands = Object.freeze({
 	shutdown: 1,
@@ -13,88 +19,72 @@ const PumpSpeed = Object.freeze({
 	rapid: 2
 });
 
-const writeShort = endianness() == "LE"
-	? (buffer, value, offset) => buffer.writeInt16LE(value, offset)
-	: (buffer, value, offset) => buffer.writeInt16BE(value, offset)
-
-const writeFloat = endianness() == "LE"
-	? (buffer, value, offset) => buffer.writeFloatLE(value, offset)
-	: (buffer, value, offset) => buffer.writeFloatBE(value, offset);
-
-const writeInt = endianness() == "LE"
-	? (buffer, value, offset) => buffer.writeInt32LE(value, offset)
-	: (buffer, value, offset) => buffer.writeInt32BE(value, offset);
-
 export class ObjectWriter {
-	constructor(write) {
-		this.writeBuffer = write;
+	constructor(socket) {
+		this.writer = new BinaryWriter(socket);
 	}
 
-	writeCommand(command, objects) {
+	writeCommand(command, objects, watch) {
 		command = Commands[command];
 		if (!command) {
 			throw Error("unknown command");
 		}
 
-		const buf = Buffer.alloc(4);
-		writeShort(buf, command, 0);
-		writeShort(buf, (new ObjectTypeSet(objects)).flags, 2);
-		this.writeBuffer(buf);
+		let flags = (new ObjectTypeSet(objects)).flags;
+		if (watch) {
+			flags |= 0x8000;
+		}
+
+		this.writer.writeUInt16(command);
+		this.writer.writeUInt16(flags);
+		this.writer.flush();
 	}
 
 	writeConfig(config) {
-		const buffer = Buffer.alloc(14);
-		let offset = 0;
-
-		offset = writeInt(buffer, config.controlTimeout || 0, offset);
-		offset = writeInt(buffer, config.currentSetpoint || 0, offset);
+		this.writer.writeInt32(config.controlTimeout || 0);
+		this.writer.writeInt32(config.currentSetpoint || 0);
 
 		for (let i = 0; i < 4; ++i) {
 			if (!config.setpoints || i < config.setpoints.length) {
-				offset = writeFloat(buffer, config.setpoints[i] || 0, offset);
+				this.writer.writeFloat(config.setpoints[i] || 0);
 			} else {
-				offset = writeFloat(buffer, 0, offset);
+				this.writer.writeFloat(0);
 			}
 		}
 
 		for (let i = 0; i < 4; ++i) {
 			if (config.filtrationSchedule && i < config.filtrationSchedule.length) {
-				offset = writeInt(buffer, config.filtrationSchedule[i].startTime || 0, offset);
-				offset = writeInt(buffer, config.filtrationSchedule[i].duration || 0, offset);
+				this.writer.writeInt(config.filtrationSchedule[i].startTime || 0);
+				this.writer.writeInt(config.filtrationSchedule[i].duration || 0);
 			} else {
-				offset = writeInt(buffer, 0, offset);
-				offset = writeInt(buffer, 0, offset);
+				this.writer.writeInt(0);
+				this.writer.writeInt(0);
 			}
 		}
 
-		this.writeBuffer(buffer);
+		this.writer.flush();
 	}
 
 	writeControls(object) {
-		const buf = Buffer.alloc(4);
-		writeShort(buf, PumpSpeed[object.flow] || 0, 0);
-		writeShort(buf, PumpSpeed[object.flow] || 0, 2);
-		this.writeBuffer(buf);
+		this.writer.writeInt16(PumpSpeed[object.flow] || 0);
+		this.writer.writeInt16(PumpSpeed[object.flow] || 0);
+		this.writer.flush();
 	}
 }
 
-const readShort = endianness() == "LE"
-	? (buffer, offset) => buffer.readInt16LE(offset)
-	: (buffer, offset) => buffer.readInt16BE(offset)
-
 function decodeResponseCode(result) {
 	switch (result) {
-		case 0: "ok";
-		case -1: "error";
-		case -2: "bad_param";
-		default: "unknown";
+		case 0: return "ok";
+		case -1: return "error";
+		case -2: return "bad_param";
+		default: return "unknown";
 	}
 }
 
 function enumName(enumType, value) {
-	for (const [ name, value ] of Object.entries(enumType)) {
-		if (type === value) {
-			return name;
+	for (const [ entryName, entryValue ] of Object.entries(enumType)) {
+		if (entryValue === value) {
+			return entryName;
 		}
 	}
 
@@ -112,23 +102,31 @@ function decodePumpSpeed(value) {
 export class ObjectReader {
 	// Constructs an ObjectReader from a `read` callback: an async function that takes a byte count
 	// and returns a buffer containing the requested number of bytes.
-	constructor(read) {
-		this.read = read;
+	constructor(stream) {
+		this.reader = new BinaryReader(stream);
 	}
 
 	async readResponse() {
-		const buffer = await this.read(4);
 		return {
-			result: decodeResponseCode(readShort(buffer, 0)),
-			objectType: decodeObjectType(readShort(buffer, 2))
+			result: decodeResponseCode(await this.reader.readInt16()),
+			objectType: decodeObjectType(await this.reader.readUInt16())
 		};
 	}
 
 	async readControls() {
-		const buffer = await this.read(4);
 		return {
-			flow: decodePumpSpeed(readShort(buffer, 0)),
-			jets: decodePumpSpeed(readShort(buffer, 2))
+			flow: decodePumpSpeed(await this.reader.readInt16()),
+			jets: decodePumpSpeed(await this.reader.readInt16())
+		};
+	}
+
+	async readInput() {
+		return {
+			intakeTemperature: await this.reader.readFloat(),
+			heaterTemperature: await this.reader.readFloat(),
+			tempSensorVoltage: await this.reader.readFloat(),
+			overheatSensorVoltage: await this.reader.readFloat(),
+			flags: await this.reader.readUInt32()
 		};
 	}
 }
