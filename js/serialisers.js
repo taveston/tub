@@ -33,8 +33,8 @@ const Commands = Object.freeze({
 
 const PumpSpeed = Object.freeze({
 	off: 0,
-	normal: 1,
-	rapid: 2
+	slow: 1,
+	on: 2
 });
 
 export class EndOfStreamError extends Error {
@@ -157,10 +157,10 @@ export class ObjectReader {
 
 	async readInput() {
 		return {
-			intakeTemperature: await this.reader.readFloat(),
-			heaterTemperature: await this.reader.readFloat(),
-			tempSensorVoltage: await this.reader.readFloat(),
-			overheatSensorVoltage: await this.reader.readFloat(),
+			intakeTemperature: Number.parseFloat((await this.reader.readFloat()).toFixed(2)),
+			heaterTemperature: Number.parseFloat((await this.reader.readFloat()).toFixed(2)),
+			tempSensorVoltage: Number.parseFloat((await this.reader.readFloat()).toFixed(3)),
+			overheatSensorVoltage: Number.parseFloat((await this.reader.readFloat()).toFixed(3)),
 			flags: decodeFlags(InputFlags, await this.reader.readUInt32())
 		};
 	}
