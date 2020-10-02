@@ -31,8 +31,13 @@ export class ObjectWriter {
 	}
 
 	writeCommand(command, objects) {
+		command = Commands[command];
+		if (!command) {
+			throw Error("unknown command");
+		}
+
 		const buf = Buffer.alloc(4);
-		writeShort(buf, Commands[command] || 0, 0);
+		writeShort(buf, command, 0);
 		writeShort(buf, (new ObjectTypeSet(objects)).flags, 2);
 		this.writeBuffer(buf);
 	}
@@ -65,7 +70,7 @@ export class ObjectWriter {
 		this.writeBuffer(buffer);
 	}
 
-	writeCommands(object) {
+	writeControls(object) {
 		const buf = Buffer.alloc(4);
 		writeShort(buf, PumpSpeed[object.flow] || 0, 0);
 		writeShort(buf, PumpSpeed[object.flow] || 0, 2);

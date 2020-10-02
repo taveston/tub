@@ -19,7 +19,9 @@ yargs(process.argv.slice(2))
             const results = null;
             let lines = 0;
 
-            const cancel = watch(ObjectTypeSet.all(), (result) => {
+	    const query = argv.objects.includes("all") ? ObjectTypeSet.all() : new ObjectTypeSet(argv.objects);
+
+            const cancel = watch(query, (result) => {
                 if (!results) {
                     results = {};
                 }

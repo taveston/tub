@@ -1,5 +1,5 @@
 import { createConnection } from "net";
-import { AsyncPipe } from "./utils.js";
+import { AsyncPipe, PipeClosedError } from "./utils.js";
 import { ObjectReader, ObjectWriter } from "./serialisers.js";
 
 const SOCKET_NAME = "/run/tub.socket";
@@ -8,6 +8,13 @@ export class ConnectError extends Error {
     constructor(message) {
         super(message);
         this.name = "ConnectError";
+    }
+}
+
+export class DisconnectError extends Error {
+    constructor(message) {
+        super(message);
+        this.name = "DisconnectError";
     }
 }
 
@@ -35,7 +42,10 @@ export class TubClient {
 			});
 
 		this.reader = new ObjectReader(pipe.read);
-		this.writer = new ObjectWriter(data => socket.write(data));
+		this.writer = new ObjectWriter(data => {
+			console.log("transmit: " + data.toString("hex"));
+			this.socket.write(data);
+		});
 	}
 
 	async whenReady() {
@@ -82,38 +92,45 @@ export class TubClient {
 	async query(types, watch = false) {
 		await this.whenReady();
 
-		this.writer.writeCommand("get", types);
+		console.log("Sending query: " + JSON.stringify([...types]));
+		this.writer.writeCommand("read", types);
 	}
 
 	async recieve() {
 		await this.whenReady();
 
-		const header = await this.reader.recieve();
-		if (header.result !== "ok") {
-			throw Error("service responsed with error (" + header.result + ")");
-		}
+		try {
+			const header = await this.reader.readResponse();
+			if (header.result !== "ok") {
+				throw Error("service responsed with error (" + header.result + ")");
+			}
 
-		switch (header.objectType) {
-			case "config":
-				return { type: "config", data: await this.reader.readConfig() };
+			console.log("server responded: " + JSON.stringify(header));
 
-			case "controls":
-				return { type: "controls", data: await this.reader.readControls() };
+			switch (header.objectType) {
+				case "config":
+					return { type: "config", data: await this.reader.readConfig() };
 
-			case "input":
-				return { type: "input", data: await this.reader.readInput() };
+				case "controls":
+					return { type: "controls", data: await this.reader.readControls() };
 
-			case "output":
-				return { type: "output", data: await this.reader.readOutput() };
+				case "input":
+					return { type: "input", data: await this.reader.readInput() };
 
-			case "timers":
-				return { type: "timers", data: await this.reader.readTimers() };
+				case "output":
+					return { type: "output", data: await this.reader.readOutput() };
 
-			case "none":
-				return null;
+				case "timers":
+					return { type: "timers", data: await this.reader.readTimers() };
 
-			default:
-				throw Error("unexpected object (" + header.object + ")");
+				case "none":
+					return null;
+
+				default:
+					throw Error("unexpected object (" + header.object + ")");
+			}
+		} catch (e) {
+			if (e instanceof PipeClosedError) throw new DisconnectError();
 		}
 	}
 }

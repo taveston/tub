@@ -22,7 +22,7 @@ LDLIBS := -lpigpio -lpthread
 build: bin/unipiutil bin/tub bin/tubd
 
 clean:
-	rm -rf obj/ bin/
+	rm -rf ./.build/ ./bin/
 
 rebuild: clean build
 
@@ -32,13 +32,13 @@ install: build
 tidy:
 	clang-tidy $(src) -fix -fix-errors -- $(CPPFLAGS)
 
-bin/unipiutil: obj/unipiutil.o $(hardware_obj) | bin/
+bin/unipiutil: $(objdir)/unipiutil.o $(hardware_obj) | bin/
 	$(CXX) $(LDFLAGS) $(LDLIBS) -o $@ $^
 
-bin/tub: obj/tub.o $(cli_obj) $(service_obj) $(controller_obj) $(hardware_obj) | bin/
+bin/tub: $(objdir)/tub.o $(cli_obj) $(service_obj) $(controller_obj) $(hardware_obj) | bin/
 	$(CXX) $(LDFLAGS) $(LDLIBS) -o $@ $^
 
-bin/tubd: obj/tubd.o $(service_obj) $(controller_obj) $(hardware_obj) | bin/
+bin/tubd: $(objdir)/tubd.o $(service_obj) $(controller_obj) $(hardware_obj) | bin/
 	$(CXX) $(LDFLAGS) $(LDLIBS) -o $@ $^
 
 $(obj): $(objdir)/%.o: cpp/%.cpp

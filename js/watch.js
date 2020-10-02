@@ -1,5 +1,5 @@
 import { ObjectTypeSet } from "./utils.js"
-import { ConnectError, TubClient } from "./client.js"
+import { ConnectError, DisconnectError, TubClient } from "./client.js"
 
 let reconnecting = false;
 let subscribers = {};
@@ -25,10 +25,14 @@ function createClient() {
 function clientError(error) {
 	if (!query.empty()) {
         if (error instanceof ConnectError) {
-            console.log("Connection failure");
-        } else {
+            console.error("Connection failure");
+        } else if (error instanceof DisconnectError) {
             console.log("Connection closed");
-        }
+	    return;
+        } else {
+	    console.error("Unhandled IPC error: " + error.toString());
+	    throw error;
+	}
 
         destroyClient();
 

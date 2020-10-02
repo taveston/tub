@@ -7,6 +7,13 @@ export const ObjectFlags = Object.freeze({
 	timers: 0x0010,
 });
 
+export class PipeClosedError extends Error {
+    constructor(message = "Reading from closed pipe") {
+        super(message);
+        this.name = "PipeClosedError";
+    }
+};
+
 export class ObjectTypeSet {
     static all() {
         return new ObjectTypeSet([ "config", "controls", "input", "output", "timers" ]);
@@ -59,6 +66,7 @@ export class AsyncPipe {
 	}
 
 	read(bytes) {
+		console.log(`requesting ${bytes} bytes`);
 		return new Promise((resolve, reject) => {
 			this.pending.push({ bytes, resolve, reject });
 			this.write();
@@ -70,7 +78,10 @@ export class AsyncPipe {
 			this.buffer = Buffer.concat([ this.buffer, data ]);
 		}
 
+		console.log(`adding ${data.length} bytes to buffer`);
+
 		while (this.pending.length > 0 && this.pending[0].bytes >= this.buffer.length) {
+			console.log(`satisfying request for ${pending.bytes} bytes`);
 			const request = this.pending.shift();
 			request.resolve(this.buffer.slice(0, request.bytes));
 			this.buffer = this.buffer.slice(request.bytes);
