@@ -1,11 +1,29 @@
 import { BinaryReader, BinaryWriter, ObjectTypeSet, ObjectFlags } from "./utils.js";
 
-export class EndOfStreamError extends Error {
-    constructor(message = "Data not availabe") {
-        super(message);
-        this.name = "EndOfStreamError";
-    }
-};
+const Faults = Object.freeze({
+	no_flow: 0x01,
+	flow_switch: 0x02,
+	overheat: 0x04,
+	critical_overheat: 0x08,
+});
+
+const InputFlags = Object.freeze({
+	flow_detected: 0x01,
+	heater_active: 0x02,
+	jets_active: 0x04,
+	flow_active_normal: 0x08,
+	flow_active_rapid: 0x10,
+	sensors_ready: 0x20,
+});
+
+const OutputFlags = Object.freeze({
+	activate_heater: 0x01,
+	activate_flow: 0x02,
+	activate_rapid_flOW: 0x04,
+	activate_jets: 0x08,
+	under_temperature: 0x10,
+	filtration_cycle: 0x20,
+});
 
 const Commands = Object.freeze({
 	shutdown: 1,
@@ -18,6 +36,13 @@ const PumpSpeed = Object.freeze({
 	normal: 1,
 	rapid: 2
 });
+
+export class EndOfStreamError extends Error {
+    constructor(message = "Data not availabe") {
+        super(message);
+        this.name = "EndOfStreamError";
+    }
+};
 
 export class ObjectWriter {
 	constructor(socket) {
@@ -99,6 +124,16 @@ function decodePumpSpeed(value) {
 	return enumName(PumpSpeed, value) || "unknown";
 }
 
+function decodeFlags(enumType, value) {
+	const results = [];
+	for (const [ entryName, entryValue ] of Object.entries(enumType)) {
+		if ((entryValue & value) !== 0) {
+			results.push(entryName);
+		}
+	}
+	return results;
+}
+
 export class ObjectReader {
 	// Constructs an ObjectReader from a `read` callback: an async function that takes a byte count
 	// and returns a buffer containing the requested number of bytes.
@@ -126,15 +161,15 @@ export class ObjectReader {
 			heaterTemperature: await this.reader.readFloat(),
 			tempSensorVoltage: await this.reader.readFloat(),
 			overheatSensorVoltage: await this.reader.readFloat(),
-			flags: await this.reader.readUInt32()
+			flags: decodeFlags(InputFlags, await this.reader.readUInt32())
 		};
 	}
 
 	async readOutput() {
 		return {
 			targetTemperature: await this.reader.readFloat(),
-			faults: await this.reader.readUInt32(),
-			flags: await this.reader.readUInt32()
+			faults: decodeFlags(Faults, await this.reader.readUInt32()),
+			flags: decodeFlags(OutputFlags, await this.reader.readUInt32())
 		};
 	}
 
