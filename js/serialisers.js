@@ -79,11 +79,11 @@ export class ObjectWriter {
 
 		for (let i = 0; i < 4; ++i) {
 			if (config.filtrationSchedule && i < config.filtrationSchedule.length) {
-				this.writer.writeInt(config.filtrationSchedule[i].startTime || 0);
-				this.writer.writeInt(config.filtrationSchedule[i].duration || 0);
+				this.writer.writeInt32(config.filtrationSchedule[i].startTime || 0);
+				this.writer.writeInt32(config.filtrationSchedule[i].duration || 0);
 			} else {
-				this.writer.writeInt(0);
-				this.writer.writeInt(0);
+				this.writer.writeInt32(0);
+				this.writer.writeInt32(0);
 			}
 		}
 

@@ -19,13 +19,26 @@ function outputResults(results, backtrack = 0) {
 	return [...string].reduce((count, char) => char === '\n' ? count + 1 : count, 1);
 }
 
-async function writeValues(argv) {
+async function writeValues(argv, client) {
+	// shorthand options
 	if (argv.ready) {
 		argv.configActiveSetpoint = 1;
 	}
 
 	if (argv.standby) {
 		argv.configActiveSetpoint = 0;
+	}
+
+	if (argv.on) {
+		argv.jets = "on";
+		argv.flow = "on";
+		argv.configSetpoint = 1;
+	}
+
+	if (argv.off) {
+		argv.jets = "off";
+		argv.flow = "off";
+		argv.configSetpoint = 0;
 	}
 
 	if (argv.jets || argv.flow) {
@@ -41,7 +54,7 @@ async function writeValues(argv) {
 			controls.flow = argv.flow;
 		}
 
-		// await client.control(controls);
+		await client.control(controls);
 	}
 
 	if (argv.configTimeout != null || argv.configSetpoints != null || argv.configActiveSetpoint != null || argv.schedule != null) {
@@ -76,17 +89,20 @@ async function writeValues(argv) {
 			}
 		}
 
-		// await client.configure(config);
+		await client.configure(config);
 	}
 }
 
 async function queryValues(argv, client) {
-	let abort = false;
+	if (argv.fetch && argv.fetch.every(o => o === "none")) {
+		return;
+	}
 
+	let abort = false;
 	const keyboardInput =
 		new Promise(resolve => process.stdin.once("readable", resolve)).then(() => abort = true);
-
-	const query = !argv.query || argv.query.includes("all") ? ObjectTypeSet.all() : new ObjectTypeSet(argv.query);
+	
+	const query = argv.fetch.includes("all") ? ObjectTypeSet.all() : new ObjectTypeSet(argv.fetch);
 	await client.query(query, argv.watch);
 
 	const results = {};
@@ -116,15 +132,24 @@ async function main(argv) {
 }
 
 main(yargs(process.argv.slice(2))
-	.option("query", {
-		alias: "q",
+	.option("fetch", {
+		alias: "h",
 		describe: "Objects to fetch.",
-		type: "string",
-		choices: [...ObjectTypeSet.all(), "all", ""],
+		type: "array",
+		choices: [...ObjectTypeSet.all(), "all", "none"],
+		default: ["all"]
 	})
 	.option("watch", {
 		alias: "w",
 		describe: "Continue to monitor for changes until enter is pressed.",
+		type: "boolean",
+	})
+	.option("on", {
+		describe: "Turns all the pumps on, selects setpoint 1.",
+		type: "boolean",
+	})
+	.option("off", {
+		describe: "Turns all the pumps off, selects setpoint 0.",
 		type: "boolean",
 	})
 	.option("jets", {
