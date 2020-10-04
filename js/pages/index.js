@@ -1,30 +1,56 @@
 import Head from "next/head";
-import io from "socket.io-client";
 import { useState, useEffect } from "react";
 import { CssBaseline, Container, ThemeProvider } from '@material-ui/core';
 import { createMuiTheme } from '@material-ui/core/styles';
 
 import { TemperatureDisplay } from "../components/temperature-display.js";
+import { TubControls } from "../components/tub-controls.js";
+import useSocket from "../hooks/useSocket.js";
 
 export default function Home() {
     const [inputs, setInputs] = useState({ intakeTemperature: null });
     const [outputs, setOutputs] = useState({ targetTemperature: null });
+	const [config, setConfig] = useState({ currentSetpoint: null });
+	const [controls, setControls] = useState({ jets: "off", flow: "off" });
 
-    useEffect(() => {
-        const socket = io();
-        socket.emit("query", ["inputs", "outputs"]);
-        socket.on("update", (type, object) => {
-            switch (type) {
-                case "inputs":
-                    setInputs(object);
-                    break;
+	const socket = useSocket("update", (type, object) => {
+		switch (type) {
+			case "input":
+				setInputs(object);
+				break;
 
-                case "outputs":
-                    setOutputs(object);
-                    break;
-            }
-        });
-    }, []);
+			case "output":
+				setOutputs(object);
+				break;
+
+			case "config":
+				setConfig(object);
+				break;
+
+			case "controls":
+				setControls(object);
+				break;
+		}
+	});
+    useEffect(() => socket.emit("query", ["input", "output", "config", "controls"]), []);
+
+	const activatePumps = (mode) => {
+		console.log("activate pumps (" + mode + ")");
+		socket.emit("control", {
+			jets: mode ? "on" : "off",
+			flow: mode ? "on" : "off",
+		});
+	};
+
+	const activateHeater = (activate) => {
+		if (config) {
+			console.log("activate heater (" + activate + ")");
+			socket.emit("configure", {
+				...config,
+				currentSetpoint: activate ? 1 : 0
+			});
+		}
+	};
 
     return (
 		<ThemeProvider theme={createMuiTheme({ palette: { type: "dark" }})}>
@@ -40,6 +66,12 @@ export default function Home() {
 					temp={inputs.intakeTemperature}
 					setpoint={outputs.targetTemperature}
 					heaterActive={inputs.heaterActive}
+				/>
+				<TubControls
+					pumpsActive={controls.jets !== "off" || controls.flow !== "off"}
+					readyMode={config.currentSetpoint != null && config.currentSetpoint !== 0}
+					onActivatePumps={activatePumps}
+					onActivateHeat={activateHeater}
 				/>
 			</Container>
 		</ThemeProvider>

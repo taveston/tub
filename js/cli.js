@@ -121,8 +121,13 @@ async function queryValues(argv, client) {
 
 async function main(argv) {
 	const client = new TubClient();
-	await writeValues(argv, client);
-	await queryValues(argv, client);
+
+	if (argv.kill) {
+		await client.shutdown();
+	} else {
+		await writeValues(argv, client);
+		await queryValues(argv, client);
+	}
 
 	// force pending promises to resolve
 	process.stdin.destroy();
@@ -130,6 +135,10 @@ async function main(argv) {
 }
 
 main(yargs(process.argv.slice(2))
+	.option("kill", {
+		describe: "Send a terminate command to the control service",
+		type: "boolean",
+	})
 	.option("fetch", {
 		describe: "Filter returned objects.",
 		type: "array",

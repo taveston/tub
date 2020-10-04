@@ -49,7 +49,7 @@ class ObjectWriter {
 		this.writer = new BinaryWriter(socket);
 	}
 
-	writeCommand(command, objects, watch) {
+	writeCommand(command, objects = [], watch = false) {
 		command = Commands[command];
 		if (!command) {
 			throw Error("unknown command");

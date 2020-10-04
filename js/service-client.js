@@ -42,6 +42,11 @@ class TubClient {
 		}
 	}
 
+	async shutdown() {
+		await this.whenReady();
+		this.writer.writeCommand("shutdown");
+	}
+
 	async configure(config) {
 		await this.whenReady();
 
@@ -76,6 +81,7 @@ class TubClient {
 
 	async query(types, watch = false) {
 		await this.whenReady();
+
 		this.writer.writeCommand("read", types, watch);
 	}
 

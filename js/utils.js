@@ -130,6 +130,7 @@ class BinaryWriterLE {
 	}
 
 	flush() {
+		// console.log("send " + this.buffer.slice(0, this.offset).toString("hex"));
 		this.stream.write(this.buffer.slice(0, this.offset));
 		this.offset = 0;
 	}

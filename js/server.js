@@ -18,17 +18,22 @@ const CANCELED = Symbol();
 function cancelToken() {
     let cancel = null;
     return [
-        new Promise((resolve) => cancel = resolve).then(CANCELED),
+        new Promise((resolve) => {
+			cancel = () => {
+				console.log("cancelling read");
+				resolve(CANCELED);
+			};
+		}),
         cancel
     ];
 };
 
-function modifyQuery(client, objects, canceled, emit) {
+function modifyQuery(client, objects, cancelled, emit) {
     if (client == null) {
         const recieveLoop = async () => {
             let result;
             do {
-                const result = await Promise.race([ client.recieve(), canceled ]);
+                const result = await Promise.race([ client.recieve(), cancelled ]);
                 if (result !== CANCELED) {
                     emit(result.type, result.data);
                 }
@@ -36,18 +41,18 @@ function modifyQuery(client, objects, canceled, emit) {
         };
 
         client = new TubClient();
-        client.query(objects);
+        client.query(objects, true);
         recieveLoop();
     } else {
-        client.query(objects);
+        client.query(objects, true);
     }
 
     return client;
 }
 
-io.on("connection", socket => {
+io.on("connection", (socket) => {
     let readClient = null;
-    let [ canceled, cancelRead ] = cancelToken();
+    let [ cancelled, cancelRead ] = cancelToken();
 
     console.log("client connected");
 
@@ -61,12 +66,14 @@ io.on("connection", socket => {
     });
 
     socket.on("configure", async (config) => {
+		console.log("configure message recieved");
         const writeClient = new TubClient();
         await writeClient.configure(config);
         writeClient.close();
     });
 
     socket.on("control", async controls => {
+		console.log("control message recieved");
         const writeClient = new TubClient();
         await writeClient.control(controls);
         writeClient.close();
