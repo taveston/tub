@@ -33,7 +33,7 @@ function modifyQuery(client, objects, cancelled, emit) {
         const recieveLoop = async () => {
             let result;
             do {
-                const result = await Promise.race([ client.recieve(), cancelled ]);
+                result = await Promise.race([ client.recieve(), cancelled ]);
                 if (result !== CANCELED) {
                     emit(result.type, result.data);
                 }
