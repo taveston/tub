@@ -25,7 +25,7 @@ export default function Home() {
 			}
 		},
 		{
-			controls: null, 
+			controls: null,
 			inputs: null,
 			outputs: null,
 			config: null

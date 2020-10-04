@@ -3,7 +3,7 @@
 import yargs from "yargs";
 
 import { ObjectTypeSet } from "./utils.js";
-import { TubClient } from "./client.js";
+import { TubClient } from "./service-client.js";
 import watch from "./watch.js";
 
 const time24Pattern = /^(0?[0-9]|1[0-9]|2[0-3]):([0-5][0-9])$/;
@@ -101,7 +101,7 @@ async function queryValues(argv, client) {
 	let abort = false;
 	const keyboardInput =
 		new Promise(resolve => process.stdin.once("readable", resolve)).then(() => abort = true);
-	
+
 	const query = argv.fetch.includes("all") ? ObjectTypeSet.all() : new ObjectTypeSet(argv.fetch);
 	await client.query(query, argv.watch);
 
