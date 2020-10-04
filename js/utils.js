@@ -1,7 +1,7 @@
-import { endianness } from "os";
-import { once } from "events";
+const { endianness } = require("os");
+const { once } = require("events");
 
-export const ObjectFlags = Object.freeze({
+const ObjectFlags = Object.freeze({
 	none: 0x0000,
 	config: 0x0001,
 	controls: 0x0002,
@@ -10,7 +10,7 @@ export const ObjectFlags = Object.freeze({
 	timers: 0x0010,
 });
 
-export class ObjectTypeSet {
+class ObjectTypeSet {
     static all() {
         return new ObjectTypeSet([ "config", "controls", "input", "output", "timers" ]);
     }
@@ -166,5 +166,9 @@ class BinaryWriterBE {
 	}
 }
 
-export const BinaryReader = endianness() == "LE" ? BinaryReaderLE : BinaryReaderBE;
-export const BinaryWriter = endianness() == "LE" ? BinaryWriterLE : BinaryWriterBE;
+module.exports = {
+	ObjectFlags,
+	ObjectTypeSet,
+	BinaryReader: endianness() == "LE" ? BinaryReaderLE : BinaryReaderBE,
+	BinaryWriter: endianness() == "LE" ? BinaryWriterLE : BinaryWriterBE
+};

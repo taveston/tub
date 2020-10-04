@@ -1,4 +1,4 @@
-import { BinaryReader, BinaryWriter, ObjectTypeSet, ObjectFlags } from "./utils.js";
+const { BinaryReader, BinaryWriter, ObjectTypeSet, ObjectFlags } = require("./utils");
 
 const Faults = Object.freeze({
 	no_flow: 0x01,
@@ -37,14 +37,14 @@ const PumpSpeed = Object.freeze({
 	on: 2
 });
 
-export class EndOfStreamError extends Error {
+class EndOfStreamError extends Error {
     constructor(message = "Data not availabe") {
         super(message);
         this.name = "EndOfStreamError";
     }
 };
 
-export class ObjectWriter {
+class ObjectWriter {
 	constructor(socket) {
 		this.writer = new BinaryWriter(socket);
 	}
@@ -134,7 +134,7 @@ function decodeFlags(enumType, value) {
 	return results;
 }
 
-export class ObjectReader {
+class ObjectReader {
 	// Constructs an ObjectReader from a `read` callback: an async function that takes a byte count
 	// and returns a buffer containing the requested number of bytes.
 	constructor(stream) {
@@ -212,3 +212,9 @@ export class ObjectReader {
 		return config;
 	}
 }
+
+module.exports = {
+	EndOfStreamError,
+	ObjectWriter,
+	ObjectReader
+};

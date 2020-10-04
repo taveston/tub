@@ -1,10 +1,8 @@
 #!/usr/bin/env node
 
-import yargs from "yargs";
-
-import { ObjectTypeSet } from "./utils.js";
-import { TubClient } from "./service-client.js";
-import watch from "./watch.js";
+const yargs = require("yargs");
+const { ObjectTypeSet } = require("./utils");
+const { TubClient } = require("./service-client");
 
 const time24Pattern = /^(0?[0-9]|1[0-9]|2[0-3]):([0-5][0-9])$/;
 
@@ -133,8 +131,7 @@ async function main(argv) {
 
 main(yargs(process.argv.slice(2))
 	.option("fetch", {
-		alias: "h",
-		describe: "Objects to fetch.",
+		describe: "Filter returned objects.",
 		type: "array",
 		choices: [...ObjectTypeSet.all(), "all", "none"],
 		default: ["all"]
@@ -187,6 +184,10 @@ main(yargs(process.argv.slice(2))
 		describe: "Replaces the filtration schedule",
 		nargs: 2
 	})
+	.group(["jets", "flow"], "Controls:")
+	.group(["config-timeout", "config-setpoints", "config-active-setpoint", "schedule"], "Configuration:")
+	.group(["ready", "standby", "on", "off"], "Shorthand:")
+	.group(["watch", "fetch"], "Query:")
 	.check((argv) => {
 		if (argv.schedule) {
 			for (let i = 0; i < argv.schedule.length; i += 2) {

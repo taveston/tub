@@ -37,10 +37,9 @@ export default function Home() {
 			<CssBaseline />
 			<Container maxWidth="sm">
 				<TemperatureDisplay
-					temp={state.inputs.intakeTemperature}
-					setpoint={state.outputs.targetTemperature}
-					heaterActive={state.inputs.heaterActive}
-					dispatch={dispatch}
+					temp={inputs.intakeTemperature}
+					setpoint={outputs.targetTemperature}
+					heaterActive={inputs.heaterActive}
 				/>
 			</Container>
 		</ThemeProvider>

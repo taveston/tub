@@ -1,16 +1,16 @@
-import { createConnection } from "net";
-import { ObjectReader, ObjectWriter, EndOfStreamError } from "./serialisers.js";
+const { createConnection } = require("net");
+const { ObjectReader, ObjectWriter, EndOfStreamError } = require("./serialisers");
 
 const SOCKET_NAME = "/run/tub.socket";
 
-export class ConnectError extends Error {
+class ConnectError extends Error {
     constructor(message) {
         super(message);
         this.name = "ConnectError";
     }
 }
 
-export class TubClient {
+class TubClient {
 	// TODO: prevent unresolved commands
 	constructor(socketName = SOCKET_NAME) {
 		this.ready = false;
@@ -116,3 +116,7 @@ export class TubClient {
 	}
 }
 
+module.exports = {
+	ConnectError,
+	TubClient
+};

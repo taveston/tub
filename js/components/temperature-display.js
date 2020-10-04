@@ -1,5 +1,5 @@
 import { Box, Paper, Typography } from '@material-ui/core';
-import { FlameIcon } from "./FlameIcon";
+import { FlameIcon } from "./flame-icon";
 
 export const TemperatureDisplay = ({ temp, setpoint, heaterActive }) => (
 	<Paper>

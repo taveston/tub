@@ -1,21 +1,21 @@
-import express from "express";
-import IoServer from "socket.io";
-import next from "next";
-import { createServer } from "http";
-import { TubClient } from "./service-client.js"
+const express = require("express");
+const IoServer = require("socket.io");
+const next = require("next");
+const { createServer } = require("http");
+const { TubClient } = require("./service-client");
 
 const dev = process.env.NODE_ENV !== 'production';
 const port = parseInt(process.env.PORT, 10) || 3000;
 
-const server = createServer(app);
 const app = express();
+const server = createServer(app);
 const nextApp = next({ dev });
 const nextHandler = nextApp.getRequestHandler();
 const io = new IoServer(server, { perMessageDeflate: false });
 
 const CANCELED = Symbol();
 
-function cancelToken() => {
+function cancelToken() {
     let cancel = null;
     return [
         new Promise((resolve) => cancel = resolve).then(CANCELED),
@@ -66,7 +66,7 @@ io.on("connection", socket => {
         writeClient.close();
     });
 
-    socket.on("control", controls => {
+    socket.on("control", async controls => {
         const writeClient = new TubClient();
         await writeClient.control(controls);
         writeClient.close();
