@@ -29,6 +29,7 @@ export default function TempDisplay({
 	];
 
 	const classes = useStyles();
+
 	const [ localSetpoint, setLocalSetpoint ] = useState(setpoint);
 
 	const tempSlider = (
@@ -44,6 +45,7 @@ export default function TempDisplay({
 						max={42}
 						onChange={(source, value) => setLocalSetpoint(value)}
 						onChangeCommitted={(source, value) => {
+							console.log("setpoint change");
 							onAdjustTemp(value);
 							setLocalSetpoint(null);
 						}}

@@ -86,7 +86,7 @@ export default function Home() {
 						currentTemp={inputs.intakeTemperature}
 						setpoint={outputs.targetTemperature}
 						heating={inputs.flags.includes("heater_active")}
-						ready={config.currentSetpoint == 0}
+						ready={config.currentSetpoint == 1}
 						onReady={() => setReady(true)}
 						onStandby={() => setReady(false)}
 						onAdjustTemp={changeSetpoint}
@@ -94,8 +94,8 @@ export default function Home() {
 				</Box>
 				<Box my={3}>
 					<PumpControls
-						primaryActive={inputs.flags.some(x => x == "flow_active_normal" || x == "flow_active_rapid" )}
-						secondaryActive={inputs.flags.includes("jets_active")}
+						primaryActive={controls.flow === "on"}
+						secondaryActive={controls.jets === "on"}
 						onActivate={activatePumps}
 					/>
 				</Box>

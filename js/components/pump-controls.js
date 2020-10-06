@@ -6,6 +6,8 @@ export default function PumpControls({
 	secondaryActive = false,
 	onActivate = (primary, secondary) => { }
 }) {
+	const allActive = primaryActive || secondaryActive;
+
 	return (
 		<Paper>
 			<Box p={1}>
@@ -15,24 +17,24 @@ export default function PumpControls({
 			<Box p={1}>
 				<Grid container justify="center" alignItems="center">
 					<Button
-						color={primaryActive && secondaryActive ? "primary" : "default"}
+						color={allActive ? "primary" : "default"}
 						size="large"
 						startIcon={<PowerIcon />}
-						onClick={() => onActivate(true, true)}
+						onClick={() => onActivate(!allActive, !allActive)}
 					>
 						All
 					</Button>
 					<Button
 						color={primaryActive ? "primary" : "default"}
 						size="small"
-						onClick={() => onActivate(true, false)}
+						onClick={() => onActivate(!primaryActive, secondaryActive)}
 					>
 						Primary
 					</Button>
 					<Button
 						color={secondaryActive ? "primary" : "default"}
 						size="small"
-						onClick={() => onActivate(false, true)}
+						onClick={() => onActivate(primaryActive, !secondaryActive)}
 					>
 						Secondry
 					</Button>
