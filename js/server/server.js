@@ -28,7 +28,7 @@ function cancelToken() {
     ];
 };
 
-function modifyQuery(client, objects, cancelled, emit) {
+function modifyQuery(client, objects, cancelled, emit, reject) {
     if (client == null) {
         const recieveLoop = async () => {
             let result;
@@ -41,10 +41,9 @@ function modifyQuery(client, objects, cancelled, emit) {
         };
 
         client = new TubClient();
-        client.query(objects, true);
-        recieveLoop();
+		client.query(objects, true).then(() => recieveLoop(), reject);
     } else {
-        client.query(objects, true);
+        client.query(objects, true).catch(reject);
     }
 
     return client;
@@ -61,7 +60,11 @@ io.on("connection", (socket) => {
             readClient,
             objects,
             cancelled,
-            (type, data) => socket.emit("update", type, data)
+			(type, data) => socket.emit("update", type, data),
+			(error) => {
+				console.error("service connection error");
+				socket.emit("service-error");
+			}
         );
     });
 

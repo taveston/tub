@@ -1,5 +1,7 @@
 import { createMuiTheme } from '@material-ui/core/styles';
 
-export default createMuiTheme({
-	palette: { type: "light" }
-});
+export default function createTheme(prefersDarkMode) {
+	return createMuiTheme({
+		palette: { type: prefersDarkMode ? "dark" : "light" }
+	});
+}

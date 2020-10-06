@@ -1,6 +1,6 @@
-import Head from "next/head";
 import { useState, useEffect } from "react";
-import { AppBar, Box, CssBaseline, Container, Toolbar, Typography, ThemeProvider } from '@material-ui/core';
+import { AppBar, Box, Button, CssBaseline, Container, Toolbar, Typography, ThemeProvider } from '@material-ui/core';
+import { Alert, AlertTitle } from '@material-ui/lab';
 
 import useSocket from "../hooks/useSocket.js";
 
@@ -12,6 +12,7 @@ export default function Home() {
     const [outputs, setOutputs] = useState({ targetTemperature: null });
 	const [config, setConfig] = useState({ currentSetpoint: null });
 	const [controls, setControls] = useState({ jets: "off", flow: "off" });
+	const [hasError, setError] = useState(false);
 
 	const socket = useSocket("update", (type, object) => {
 		switch (type) {
@@ -32,6 +33,7 @@ export default function Home() {
 				break;
 		}
 	});
+	useSocket("service-error", () => setError(true));
 	useEffect(() => { socket.emit("query", ["input", "output", "config", "controls"]); }, []);
 
 	const activatePumps = (primary, secondary) => {
@@ -57,12 +59,19 @@ export default function Home() {
 		});
 	};
 
+	const errorAlert = hasError ? (
+		<Box my={3}>
+			<Alert severity="error" action={
+				<Button color="inherit" size="small" onClick={() => window.location.reload(false)}>Reload</Button>
+			}>
+				<AlertTitle>Connection problem</AlertTitle>
+				There was a problem connecting to the controller service.
+			</Alert>
+		</Box>
+	) : null;
+
     return (
 		<>
-			<Head>
-				<title>Hot Tub</title>
-				<meta name="viewport" content="minimum-scale=1, initial-scale=1, width=device-width" />
-			</Head>
 			<AppBar position="sticky">
 				<Toolbar>
 					<Typography variant="h4">
@@ -71,6 +80,7 @@ export default function Home() {
 				</Toolbar>
 			</AppBar>
 			<Container maxWidth="xs">
+				{errorAlert}
 				<Box my={3}>
 					<TempDisplay
 						currentTemp={inputs.intakeTemperature}
@@ -82,7 +92,7 @@ export default function Home() {
 						onAdjustTemp={changeSetpoint}
 					/>
 				</Box>
-				<Box>
+				<Box my={3}>
 					<PumpControls
 						primaryActive={inputs.flags.some(x => x == "flow_active_normal" || x == "flow_active_rapid" )}
 						secondaryActive={inputs.flags.includes("jets_active")}
