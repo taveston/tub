@@ -38,8 +38,8 @@ export default function Home() {
 
 	const activatePumps = (primary, secondary) => {
 		socket.emit("control", {
-			flow: primary ? "on" : "off",
-			jets: secondary ? "on" : "off",
+			flow: primary,
+			jets: secondary,
 		});
 	};
 
@@ -56,7 +56,7 @@ export default function Home() {
 		if (config.loaded) {
 			socket.emit("configure", {
 				...config,
-				setpoints: [ 0, value ]
+				setpoints: [ 8, value ]
 			});
 		}
 	};
