@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "node server.js",
+    "dev": "node ./server/server.js",
     "build": "next build",
-    "start": "NODE_ENV=production node server.js --max_old_space_size=250"
+    "start": "NODE_ENV=production node ./server/server.js --max_old_space_size=250"
   },
   "dependencies": {
     "@material-ui/core": "^4.11.0",
@@ -18,6 +18,6 @@
     "yargs": "^16.0.3"
   },
   "bin": {
-    "tub": "./cli.js"
+    "tub": "./server/cli.js"
   }
 }
