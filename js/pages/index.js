@@ -1,14 +1,14 @@
 import Head from "next/head";
 import { useState, useEffect } from "react";
-import { CssBaseline, Container, ThemeProvider } from '@material-ui/core';
-import { createMuiTheme } from '@material-ui/core/styles';
+import { AppBar, Box, CssBaseline, Container, Toolbar, Typography, ThemeProvider } from '@material-ui/core';
 
-import { TemperatureDisplay } from "../components/temperature-display.js";
-import { TubControls } from "../components/tub-controls.js";
 import useSocket from "../hooks/useSocket.js";
 
+import PumpControls from "../components/pump-controls.js";
+import TempDisplay from "../components/temp-display.js";
+
 export default function Home() {
-    const [inputs, setInputs] = useState({ intakeTemperature: null });
+	const [inputs, setInputs] = useState({ intakeTemperature: null, heaterActive: false, flags: [] });
     const [outputs, setOutputs] = useState({ targetTemperature: null });
 	const [config, setConfig] = useState({ currentSetpoint: null });
 	const [controls, setControls] = useState({ jets: "off", flow: "off" });
@@ -32,48 +32,64 @@ export default function Home() {
 				break;
 		}
 	});
-    useEffect(() => socket.emit("query", ["input", "output", "config", "controls"]), []);
+	useEffect(() => { socket.emit("query", ["input", "output", "config", "controls"]); }, []);
 
-	const activatePumps = (mode) => {
-		console.log("activate pumps (" + mode + ")");
+	const activatePumps = (primary, secondary) => {
 		socket.emit("control", {
-			jets: mode ? "on" : "off",
-			flow: mode ? "on" : "off",
+			flow: primary ? "on" : "off",
+			jets: secondary ? "on" : "off",
 		});
 	};
 
-	const activateHeater = (activate) => {
+	const setReady = (ready) => {
 		if (config) {
-			console.log("activate heater (" + activate + ")");
 			socket.emit("configure", {
 				...config,
-				currentSetpoint: activate ? 1 : 0
+				currentSetpoint: ready ? 1 : 0
 			});
 		}
 	};
 
+	const changeSetpoint = (value) => {
+		socket.emit("configure", {
+			...config,
+			setpoints: [ 0, value ]
+		});
+	};
+
     return (
-		<ThemeProvider theme={createMuiTheme({ palette: { type: "dark" }})}>
+		<>
 			<Head>
-				<title>Hot Tub Controls</title>
-				<link rel="icon" href="/favicon.ico" />
-				<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700&display=swap" />
+				<title>Hot Tub</title>
 				<meta name="viewport" content="minimum-scale=1, initial-scale=1, width=device-width" />
 			</Head>
-			<CssBaseline />
-			<Container maxWidth="sm">
-				<TemperatureDisplay
-					temp={inputs.intakeTemperature}
-					setpoint={outputs.targetTemperature}
-					heaterActive={inputs.heaterActive}
-				/>
-				<TubControls
-					pumpsActive={controls.jets !== "off" || controls.flow !== "off"}
-					readyMode={config.currentSetpoint != null && config.currentSetpoint !== 0}
-					onActivatePumps={activatePumps}
-					onActivateHeat={activateHeater}
-				/>
+			<AppBar position="sticky">
+				<Toolbar>
+					<Typography variant="h4">
+						Hot tub
+					</Typography>
+				</Toolbar>
+			</AppBar>
+			<Container maxWidth="xs">
+				<Box my={3}>
+					<TempDisplay
+						currentTemp={inputs.intakeTemperature}
+						setpoint={outputs.targetTemperature}
+						heating={inputs.flags.includes("heater_active")}
+						ready={config.currentSetpoint == 0}
+						onReady={() => setReady(true)}
+						onStandby={() => setReady(false)}
+						onAdjustTemp={changeSetpoint}
+					/>
+				</Box>
+				<Box>
+					<PumpControls
+						primaryActive={inputs.flags.some(x => x == "flow_active_normal" || x == "flow_active_rapid" )}
+						secondaryActive={inputs.flags.includes("jets_active")}
+						onActivate={activatePumps}
+					/>
+				</Box>
 			</Container>
-		</ThemeProvider>
+		</>
     );
 };

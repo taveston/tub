@@ -19,7 +19,7 @@ const InputFlags = Object.freeze({
 const OutputFlags = Object.freeze({
 	activate_heater: 0x01,
 	activate_flow: 0x02,
-	activate_rapid_flOW: 0x04,
+	activate_rapid_flow: 0x04,
 	activate_jets: 0x08,
 	under_temperature: 0x10,
 	filtration_cycle: 0x20,
