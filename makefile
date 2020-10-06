@@ -2,8 +2,6 @@ objdir := .build/obj
 
 hardware_src := $(wildcard cpp/tub/hardware/*.cpp)
 hardware_obj := $(hardware_src:cpp/%.cpp=$(objdir)/%.o)
-cli_src := $(wildcard cpp/tub/cli/*.cpp)
-cli_obj := $(cli_src:cpp/%.cpp=$(objdir)/%.o)
 controller_src := $(wildcard cpp/tub/controller/*.cpp)
 controller_obj := $(controller_src:cpp/%.cpp=$(objdir)/%.o)
 service_src := $(wildcard cpp/tub/service/*.cpp)
@@ -19,7 +17,7 @@ LDLIBS := -lpigpio -lpthread
 
 .PHONEY: build clean rebuild install tidy
 
-build: bin/unipiutil bin/tub bin/tubd
+build: bin/unipiutil bin/tubd
 
 clean:
 	rm -rf ./.build/ ./bin/
@@ -27,15 +25,12 @@ clean:
 rebuild: clean build
 
 install: build
-	cp $(target) /usr/local/bin
+	cp ./bin/tubd /usr/local/bin
 
 tidy:
 	clang-tidy $(src) -fix -fix-errors -- $(CPPFLAGS)
 
 bin/unipiutil: $(objdir)/unipiutil.o $(hardware_obj) | bin/
-	$(CXX) $(LDFLAGS) $(LDLIBS) -o $@ $^
-
-bin/tub: $(objdir)/tub.o $(cli_obj) $(service_obj) $(controller_obj) $(hardware_obj) | bin/
 	$(CXX) $(LDFLAGS) $(LDLIBS) -o $@ $^
 
 bin/tubd: $(objdir)/tubd.o $(service_obj) $(controller_obj) $(hardware_obj) | bin/
