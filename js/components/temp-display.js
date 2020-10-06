@@ -30,7 +30,8 @@ export default function TempDisplay({
 
 	const classes = useStyles();
 
-	const [ localSetpoint, setLocalSetpoint ] = useState(setpoint);
+	const [ sliderValue, setSliderValue ] = useState(null);
+	const displayValue = !ready || sliderValue == null ? setpoint : sliderValue;
 
 	const tempSlider = (
 		<Fade in={ready}>
@@ -39,23 +40,21 @@ export default function TempDisplay({
 				<Box py={1} px={3}>
 					<Slider
 						marks={sliderMarks}
-						defaultValue={setpoint}
+						value={displayValue}
 						step={0.1}
 						min={8}
 						max={42}
-						onChange={(source, value) => setLocalSetpoint(value)}
+						onChange={(source, value) => setSliderValue(value)}
 						onChangeCommitted={(source, value) => {
 							console.log("setpoint change");
+							setSliderValue(null);
 							onAdjustTemp(value);
-							setLocalSetpoint(null);
 						}}
 					/>
 				</Box>
 			</Box>
 		</Fade>
 	);
-
-	const displaySetpoint = localSetpoint == null ? setpoint : localSetpoint;
 
 	return (
 		<Paper elevation={1}>
@@ -67,7 +66,7 @@ export default function TempDisplay({
 				<Grid item xs={6}>
 					<Box p={5} pl={8}>
 						<Typography variant="h2" align="center">
-							{currentTemp ? currentTemp.toFixed(1) : " - "}°
+							{currentTemp != null ? currentTemp.toFixed(1) : " - "}°
 						</Typography>
 					</Box>
 				</Grid>
@@ -78,7 +77,7 @@ export default function TempDisplay({
 					<Button onClick={() => ready ? onStandby() : onReady()} className={classes.toggleHeat}>
 						<Box pl={2}>
 							<Typography variant="h5" align="center">
-								{displaySetpoint ? displaySetpoint.toFixed(1) : " - "}°
+								{displayValue != null ? displayValue.toFixed(1) : " - "}°
 							</Typography>
 						</Box>
 						{heating ? <FlameIcon fontSize="small" /> : null }

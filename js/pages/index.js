@@ -17,19 +17,19 @@ export default function Home() {
 	const socket = useSocket("update", (type, object) => {
 		switch (type) {
 			case "input":
-				setInputs(object);
+				setInputs({ ...object, loaded: true });
 				break;
 
 			case "output":
-				setOutputs(object);
+				setOutputs({ ...object, loaded: true });
 				break;
 
 			case "config":
-				setConfig(object);
+				setConfig({ ...object, loaded: true });
 				break;
 
 			case "controls":
-				setControls(object);
+				setControls({ ...object, loaded: true });
 				break;
 		}
 	});
@@ -44,7 +44,7 @@ export default function Home() {
 	};
 
 	const setReady = (ready) => {
-		if (config) {
+		if (config.loaded) {
 			socket.emit("configure", {
 				...config,
 				currentSetpoint: ready ? 1 : 0
@@ -53,10 +53,12 @@ export default function Home() {
 	};
 
 	const changeSetpoint = (value) => {
-		socket.emit("configure", {
-			...config,
-			setpoints: [ 0, value ]
-		});
+		if (config.loaded) {
+			socket.emit("configure", {
+				...config,
+				setpoints: [ 0, value ]
+			});
+		}
 	};
 
 	const errorAlert = hasError ? (
@@ -94,8 +96,8 @@ export default function Home() {
 				</Box>
 				<Box my={3}>
 					<PumpControls
-						primaryActive={controls.flow === "on"}
-						secondaryActive={controls.jets === "on"}
+						primaryMode={controls.flow}
+						secondaryMode={controls.jets}
 						onActivate={activatePumps}
 					/>
 				</Box>

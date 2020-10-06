@@ -2,11 +2,14 @@ import { Box, Button, Grid, Typography, Divider, Paper, Switch } from "@material
 import { PowerIcon } from "../components/icons.js";
 
 export default function PumpControls({
-	primaryActive = false,
-	secondaryActive = false,
+	primaryMode = "off",
+	secondaryMode = "off",
 	onActivate = (primary, secondary) => { }
 }) {
-	const allActive = primaryActive || secondaryActive;
+	const primaryActive = primaryMode == "on";
+	const secondaryActive = secondaryMode == "on";
+	const circulationActive = primaryMode == "slow";
+	const allActive = primaryActive && secondaryActive;
 
 	return (
 		<Paper>
@@ -17,26 +20,33 @@ export default function PumpControls({
 			<Box p={1}>
 				<Grid container justify="center" alignItems="center">
 					<Button
-						color={allActive ? "primary" : "default"}
+						color={allActive ? "secondary" : "default"}
 						size="large"
 						startIcon={<PowerIcon />}
-						onClick={() => onActivate(!allActive, !allActive)}
+						onClick={() => onActivate(allActive ? "off" : "on", allActive ? "off" : "on")}
 					>
 						All
 					</Button>
 					<Button
-						color={primaryActive ? "primary" : "default"}
+						color={primaryActive ? "secondary" : "default"}
 						size="small"
-						onClick={() => onActivate(!primaryActive, secondaryActive)}
+						onClick={() => onActivate(primaryActive ? "off" : "on", secondaryMode)}
 					>
 						Primary
 					</Button>
 					<Button
-						color={secondaryActive ? "primary" : "default"}
+						color={secondaryActive ? "secondary" : "default"}
 						size="small"
-						onClick={() => onActivate(primaryActive, !secondaryActive)}
+						onClick={() => onActivate(primaryMode, secondaryActive ? "off" : "on")}
 					>
 						Secondry
+					</Button>
+					<Button
+						color={circulationActive ? "secondary" : "default"}
+						size="small"
+						onClick={() => onActivate(primaryMode == "slow" ? "off" : "slow", secondaryMode)}
+					>
+						Circulation
 					</Button>
 				</Grid>
 			</Box>
