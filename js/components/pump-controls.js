@@ -1,55 +1,41 @@
-import { Box, Button, Grid, Typography, Divider, Paper, Switch } from "@material-ui/core";
-import { PowerIcon } from "../components/icons.js";
+import { Card, CardHeader, CardContent, FormGroup, FormControlLabel, Switch } from "@material-ui/core";
+import { makeStyles } from '@material-ui/core/styles';
+
+const useStyles = makeStyles((theme) => ({
+	indent: {
+		paddingLeft: theme.spacing(1),
+	},
+    root: { height: "100%" }
+}));
 
 export default function PumpControls({
 	primaryMode = "off",
 	secondaryMode = "off",
 	onActivate = (primary, secondary) => { }
 }) {
-	const primaryActive = primaryMode == "on";
-	const secondaryActive = secondaryMode == "on";
-	const circulationActive = primaryMode == "slow";
-	const allActive = primaryActive && secondaryActive;
+    const classes = useStyles();
+
+	const allOn = primaryMode === "on" && secondaryMode === "on";
+	const mainOn = primaryMode === "on";
+    const othersOn = secondaryMode === "on";
+	const flowOn = primaryMode === "on" || primaryMode === "slow";
+
+    const toggleAll = () => onActivate(allOn ? "off" : "on", allOn ? "off" : "on");
+    const toggleMain = () => onActivate(mainOn ? "off" : "on", secondaryMode);
+    const toggleOthers = () => onActivate(primaryMode, othersOn ? "off" : "on");
+    const toggleFlow = () => onActivate(flowOn ? "off" : "slow", secondaryMode);
 
 	return (
-		<Paper>
-			<Box p={1}>
-				<Typography variant="subtitle1" display="block">Pumps</Typography>
-			</Box>
-			<Divider />
-			<Box p={1}>
-				<Grid container justify="center" alignItems="center">
-					<Button
-						color={allActive ? "secondary" : "default"}
-						size="large"
-						startIcon={<PowerIcon />}
-						onClick={() => onActivate(allActive ? "off" : "on", allActive ? "off" : "on")}
-					>
-						All
-					</Button>
-					<Button
-						color={primaryActive ? "secondary" : "default"}
-						size="small"
-						onClick={() => onActivate(primaryActive ? "off" : "on", secondaryMode)}
-					>
-						Primary
-					</Button>
-					<Button
-						color={secondaryActive ? "secondary" : "default"}
-						size="small"
-						onClick={() => onActivate(primaryMode, secondaryActive ? "off" : "on")}
-					>
-						Secondry
-					</Button>
-					<Button
-						color={circulationActive ? "secondary" : "default"}
-						size="small"
-						onClick={() => onActivate(primaryMode == "slow" ? "off" : "slow", secondaryMode)}
-					>
-						Circulation
-					</Button>
-				</Grid>
-			</Box>
-		</Paper>
+        <Card className={classes.root}>
+            <CardHeader title="Pump controls" titleTypographyProps={{ color: "textSecondary" }} />
+            <CardContent>
+                <FormGroup>
+                    <FormControlLabel control={<Switch checked={allOn} onClick={toggleAll} />} label="All" />
+                    <FormControlLabel control={<Switch checked={mainOn} onClick={toggleMain} />} label="Main" className={classes.indent} />
+                    <FormControlLabel control={<Switch checked={othersOn} onClick={toggleOthers} />} label="Others" className={classes.indent} />
+                    <FormControlLabel control={<Switch checked={flowOn} onClick={toggleFlow} />} label="Circulation" className={classes.indent} />
+                </FormGroup>
+            </CardContent>
+		</Card>
 	);
 }

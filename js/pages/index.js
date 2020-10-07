@@ -1,11 +1,14 @@
 import { useState, useEffect } from "react";
-import { AppBar, Box, Button, CssBaseline, Container, Toolbar, Typography, ThemeProvider } from '@material-ui/core';
+import { AppBar, Box, Button, Container, CssBaseline, IconButton, Grid, Toolbar, Typography, ThemeProvider } from '@material-ui/core';
 import { Alert, AlertTitle } from '@material-ui/lab';
 
 import useSocket from "../hooks/useSocket.js";
 
+import { MenuIcon } from "../components/icons.js";
 import PumpControls from "../components/pump-controls.js";
 import TempDisplay from "../components/temp-display.js";
+import Thermostat from "../components/thermostat.js";
+import StatusDisplay from "../components/status.js";
 
 export default function Home() {
 	const [inputs, setInputs] = useState({ intakeTemperature: null, heaterActive: false, flags: [] });
@@ -62,45 +65,61 @@ export default function Home() {
 	};
 
 	const errorAlert = hasError ? (
-		<Box my={3}>
-			<Alert severity="error" action={
-				<Button color="inherit" size="small" onClick={() => window.location.reload(false)}>Reload</Button>
-			}>
-				<AlertTitle>Connection problem</AlertTitle>
-				There was a problem connecting to the controller service.
-			</Alert>
-		</Box>
+        <Alert severity="error" action={
+            <Button color="inherit" size="small" onClick={() => window.location.reload(false)}>Reload</Button>
+        }>
+            <AlertTitle>Connection problem</AlertTitle>
+            There was a problem connecting to the controller service.
+        </Alert>
 	) : null;
 
     return (
 		<>
 			<AppBar position="sticky">
 				<Toolbar>
-					<Typography variant="h4">
+                    <IconButton edge="start" color="inherit" aria-label="menu">
+                      <MenuIcon />
+                    </IconButton>
+					<Typography variant="h6">
 						Hot tub
 					</Typography>
 				</Toolbar>
 			</AppBar>
-			<Container maxWidth="xs">
-				{errorAlert}
-				<Box my={3}>
-					<TempDisplay
-						currentTemp={inputs.intakeTemperature}
-						setpoint={outputs.targetTemperature}
-						heating={inputs.flags.includes("heater_active")}
-						ready={config.currentSetpoint == 1}
-						onReady={() => setReady(true)}
-						onStandby={() => setReady(false)}
-						onAdjustTemp={changeSetpoint}
-					/>
-				</Box>
-				<Box my={3}>
-					<PumpControls
-						primaryMode={controls.flow}
-						secondaryMode={controls.jets}
-						onActivate={activatePumps}
-					/>
-				</Box>
+			<Container>
+                <Box my={1}>
+                    <Grid container spacing={1} alignItems="stretch">
+                        <Grid item xs={12}>
+                            {errorAlert}
+                        </Grid>
+                        <Grid item xs={12} md={4}>
+                            <StatusDisplay
+                                heater={inputs.flags.includes("heater_active")}
+                                flowDetected={inputs.flags.includes("flow_detected")}
+                                primaryPumpSlow={inputs.flags.includes("flow_active_normal")}
+                                primaryPumpFast={inputs.flags.includes("flow_active_rapid")}
+                                secondaryPumpsActive={inputs.flags.includes("jets_active")}
+                            />
+                        </Grid>
+                        <Grid item xs={12} sm={6} md={4}>
+                            <TempDisplay currentTemp={inputs.intakeTemperature} />
+                        </Grid>
+                        <Grid item xs={12} sm={6} md={4}>
+                            <Thermostat
+                                setpoint={outputs.targetTemperature}
+                                ready={config.currentSetpoint == 1}
+                                onAdjustTemp={changeSetpoint}
+                                onChangeMode={setReady}
+                            />
+                        </Grid>
+                        <Grid item xs={12} md={12}>
+                            <PumpControls
+                                primaryMode={controls.flow}
+                                secondaryMode={controls.jets}
+                                onActivate={activatePumps}
+                            />
+                        </Grid>
+                    </Grid>
+                </Box>
 			</Container>
 		</>
     );
