@@ -10,7 +10,7 @@ const useStyles = makeStyles((theme) => ({
         fontWeight: "bold"
     },
 	notActive: {
-		color: theme.palette.grey[400]
+        color: theme.palette.type === "light" ? theme.palette.grey[400] : theme.palette.grey[700]
 	},
     root: { height: "100%" }
 }));
