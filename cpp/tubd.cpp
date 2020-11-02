@@ -10,6 +10,39 @@
 
 #include "tub/service/server.h"
 
+struct cmd_options {
+	bool debug = false;
+	bool fork = true;
+};
+
+cmd_options parse_opts(int argc, char* argv[])
+{
+	cmd_options opts;
+
+	while (true) {
+		switch (getopt(argc, argv, "dfF")) {
+			case -1:
+				return opts;
+
+			case 'f':
+				opts.fork = true;
+				break;
+
+			case 'F':
+				opts.fork = false;
+				break;
+
+			case 'd':
+				opts.debug = true;
+				break;
+
+			default:
+				abort();
+				break;
+		}
+	}
+}
+
 void fork_and_exit()
 {
 	auto pid = fork();
@@ -23,15 +56,17 @@ void fork_and_exit()
 	}
 }
 
-void daemon_setup()
+void daemon_setup(bool fork)
 {
-	fork_and_exit();
+	if (fork) {
+		fork_and_exit();
 
-	if (setsid() < 0) {
-		exit(EXIT_FAILURE);
+		if (setsid() < 0) {
+			exit(EXIT_FAILURE);
+		}
+
+		fork_and_exit();
 	}
-
-	fork_and_exit();
 
 	umask(0);
 	chdir("/");
@@ -43,12 +78,11 @@ void daemon_setup()
 
 int main(int argc, char* argv[])
 {
-	bool debug = (getopt(argc, argv, "d") == 'd');
-
-	daemon_setup();
+	cmd_options opts = parse_opts(argc, argv);
+	daemon_setup(opts.fork);
 
 	openlog("tubd", LOG_CONS | LOG_PID | LOG_NDELAY, LOG_DAEMON);
-	if (debug) {
+	if (opts.debug) {
 		setlogmask(LOG_UPTO (LOG_DEBUG));
 	} else {
 		setlogmask(LOG_UPTO (LOG_INFO));
