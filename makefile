@@ -26,6 +26,12 @@ rebuild: clean build
 
 install: build
 	cp ./bin/tubd /usr/local/bin
+	cp ./tubd.service  /etc/systemd/system
+	cp ./tub-ui.service  /etc/systemd/system
+	systemctl enable tubd.service
+	systemctl enable tub-ui.service
+	systemctl start tubd.service
+	systemctl start tub-ui.service
 
 tidy:
 	clang-tidy $(src) -fix -fix-errors -- $(CPPFLAGS)

@@ -1,0 +1,19 @@
+[Unit]
+Description=Hot tub UI
+Requires=tubd.service
+
+[Service]
+Type=simple
+Restart=always
+RestartSec=5
+ExecStart=/usr/local/bin/node /home/pi/tub/js/server/server.js
+WorkingDirectory=/home/pi/tub/js
+StandardOutput=syslog
+StandardError=syslog
+SyslogIdentifier=tub-ui
+Environment=NODE_ENV=production PORT=3000
+User=pi
+
+[Install]
+WantedBy=mutli-user.target
+

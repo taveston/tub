@@ -1,0 +1,13 @@
+[Unit]
+Description=Hot tub controller
+After=network.target
+
+[Service]
+Type=simple
+Restart=on-failure
+RestartSec=3
+ExecStart=/usr/local/bin/tubd -F
+
+[Install]
+WantedBy=mutli-user.target
+
